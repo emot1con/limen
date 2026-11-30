@@ -153,21 +153,28 @@ func decodeOptions(raw []byte) []quizdomain.QuestionOption {
 	var parsed struct {
 		Choices []json.RawMessage `json:"choices"`
 	}
-	if err := json.Unmarshal(raw, &parsed); err != nil || len(parsed.Choices) == 0 {
+	var choices []json.RawMessage
+	if err := json.Unmarshal(raw, &parsed); err == nil && len(parsed.Choices) > 0 {
+		choices = parsed.Choices
+	} else if err := json.Unmarshal(raw, &choices); err != nil || len(choices) == 0 {
 		return nil
 	}
-	out := make([]quizdomain.QuestionOption, 0, len(parsed.Choices))
-	for i, choice := range parsed.Choices {
+	out := make([]quizdomain.QuestionOption, 0, len(choices))
+	for i, choice := range choices {
 		var item struct {
 			ID    json.RawMessage `json:"id"`
 			Label *string         `json:"label"`
 			Text  *string         `json:"text"`
 			Name  *string         `json:"name"`
 		}
+		label := ""
 		if err := json.Unmarshal(choice, &item); err != nil {
+			if err := json.Unmarshal(choice, &label); err != nil || label == "" {
+				continue
+			}
+			out = append(out, quizdomain.QuestionOption{ID: i + 1, Label: label})
 			continue
 		}
-		label := ""
 		switch {
 		case item.Label != nil:
 			label = *item.Label
@@ -175,6 +182,12 @@ func decodeOptions(raw []byte) []quizdomain.QuestionOption {
 			label = *item.Text
 		case item.Name != nil:
 			label = *item.Name
+		default:
+			var value string
+			if err := json.Unmarshal(choice, &value); err != nil || value == "" {
+				continue
+			}
+			label = value
 		}
 		out = append(out, quizdomain.QuestionOption{ID: decodeOptionID(item.ID, i), Label: label})
 	}

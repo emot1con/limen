@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c1f7a28e-5d1b-4f6c-8a9d-0123456789ab",
     "name": "LIMEN API Documentation",
-    "description": "Dokumentasi REST API LIMEN (Sistem Absensi Terintegrasi & Akademik) berdasarkan router `routes.go`.\nDilengkapi dengan seluruh Example Request & Response untuk setiap endpoint.\n\n### Panduan Autentikasi & CSRF:\n1. Jalankan request **Login** di folder `01 - Authentikasi & Profil`.\n2. Script Postman secara otomatis akan mengambil cookie `csrf` dan menyimpannya ke collection variable `csrf_token`.\n3. Request mutasi (POST, PUT, PATCH, DELETE) yang dilindungi CSRF akan otomatis menyertakan header `X-CSRF-Token: {{csrf_token}}` dan cookie `session` dikelola otomatis oleh Postman Cookie Jar.",
+    "description": "Dokumentasi REST API LIMEN (Sistem Absensi Terintegrasi & Akademik) berdasarkan router `routes.go`.\nDilengkapi dengan seluruh Example Request & Response untuk setiap endpoint.\n\n### Test Runner:\n1. Jalankan collection dari Postman Collection Runner setelah API dan database test aktif.\n2. Login selalu dijalankan pertama, Logout terakhir, sehingga sesi tersedia untuk seluruh endpoint terproteksi.\n3. Collection test memverifikasi semua request tidak menghasilkan status 5xx dan respons normal berupa JSON valid.\n4. Request raw binary serta SSE diskip secara default. Ubah collection variable `runStreamingEndpoints` menjadi `true` untuk menjalankannya manual dengan payload perangkat valid.\n5. Ganti seluruh `sample_*Id` dengan ID fixture database test sebelum menjalankan endpoint yang memakai resource spesifik.\n\n### Panduan Autentikasi & CSRF:\n1. Jalankan request **Login** di folder `01 - Authentikasi & Profil`.\n2. Script Postman secara otomatis akan mengambil cookie `csrf` dan menyimpannya ke collection variable `csrf_token`.\n3. Request mutasi (POST, PUT, PATCH, DELETE) yang dilindungi CSRF akan otomatis menyertakan header `X-CSRF-Token: {{csrf_token}}` dan cookie `session` dikelola otomatis oleh Postman Cookie Jar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -17,6 +17,12 @@
       "value": "",
       "type": "string",
       "description": "Token CSRF otomatis dari cookie saat login"
+    },
+    {
+      "key": "runStreamingEndpoints",
+      "value": "false",
+      "type": "string",
+      "description": "Atur true untuk menjalankan SSE dan raw binary secara manual"
     },
     {
       "key": "sample_userId",
@@ -95,6 +101,25 @@
       "value": "a34b5c6d-7e8f-901a-2b3c-4d5e6f708192",
       "type": "string",
       "description": "Contoh UUID Notification"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Endpoint tidak mengembalikan server error\", function () {",
+          "    pm.expect(pm.response.code).to.be.below(500);",
+          "});",
+          "",
+          "if (pm.response.code !== 204 && pm.response.code !== 304) {",
+          "    pm.test(\"Response berupa JSON valid\", function () {",
+          "        pm.response.json();",
+          "    });",
+          "}"
+        ]
+      }
     }
   ],
   "item": [
@@ -439,101 +464,6 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"session token required\",\n    \"details\": {\n      \"fields\": []\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-CSRF-Token",
-                "value": "{{csrf_token}}",
-                "description": "Derived CSRF token dari session",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "logout"
-              ]
-            },
-            "description": "Menghapus sesi login dari database dan membersihkan cookie session."
-          },
-          "response": [
-            {
-              "name": "204 No Content - Successfully Logged Out",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-CSRF-Token",
-                    "value": "{{csrf_token}}",
-                    "description": "Derived CSRF token dari session",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/api/v1/auth/logout",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "v1",
-                    "auth",
-                    "logout"
-                  ]
-                },
-                "description": "Menghapus sesi login dari database dan membersihkan cookie session."
-              },
-              "status": "No Content",
-              "code": 204,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                },
-                {
-                  "key": "Set-Cookie",
-                  "value": "session=; Path=/; Max-Age=0; HttpOnly"
-                },
-                {
-                  "key": "Set-Cookie",
-                  "value": "csrf=; Path=/; Max-Age=0"
-                }
-              ],
-              "cookie": [],
-              "body": ""
             }
           ]
         },
@@ -5461,28 +5391,56 @@
             }
           ]
         },
-         {
+        {
           "name": "Update Assignment",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" },
-              { "key": "Accept", "value": "application/json", "type": "text" },
-              { "key": "X-CSRF-Token", "value": "{{csrf_token}}", "description": "Derived CSRF token dari session", "type": "text" }
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
             ],
             "url": {
               "raw": "{{baseUrl}}/api/v1/assignments/:assignmentId",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "assignments", ":assignmentId"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assignments",
+                ":assignmentId"
+              ],
               "variable": [
-                { "key": "assignmentId", "value": "{{sample_assignmentId}}", "description": "UUID Assignment" }
+                {
+                  "key": "assignmentId",
+                  "value": "{{sample_assignmentId}}",
+                  "description": "UUID Assignment"
+                }
               ]
             },
             "description": "Memperbarui classId, subjectId, title, description, dan dueAt tugas.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"classId\": \"{{sample_classId}}\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Tugas Bab 3 Revisi\",\n  \"description\": \"Kerjakan soal evaluasi halaman 45-49.\",\n  \"dueAt\": \"2026-11-27T23:59:59Z\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [
@@ -5491,29 +5449,62 @@
               "originalRequest": {
                 "method": "PUT",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json", "type": "text" },
-                  { "key": "Accept", "value": "application/json", "type": "text" },
-                  { "key": "X-CSRF-Token", "value": "{{csrf_token}}", "description": "Derived CSRF token dari session", "type": "text" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
                 ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/assignments/:assignmentId",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["api", "v1", "assignments", ":assignmentId"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "assignments",
+                    ":assignmentId"
+                  ],
                   "variable": [
-                    { "key": "assignmentId", "value": "{{sample_assignmentId}}", "description": "UUID Assignment" }
+                    {
+                      "key": "assignmentId",
+                      "value": "{{sample_assignmentId}}",
+                      "description": "UUID Assignment"
+                    }
                   ]
                 },
                 "description": "Memperbarui metadata tugas dengan payload lengkap.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"classId\": \"{{sample_classId}}\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Tugas Bab 3 Revisi\",\n  \"description\": \"Kerjakan soal evaluasi halaman 45-49.\",\n  \"dueAt\": \"2026-11-27T23:59:59Z\"\n}",
-                  "options": { "raw": { "language": "json" } }
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "status": "OK",
               "code": 200,
               "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"id\": \"a7b89c0d-1e2f-3a4b-5c6d-7e8f901a2b3c\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"teacherUserId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"title\": \"Tugas Bab 3 Revisi\",\n    \"description\": \"Kerjakan soal evaluasi halaman 45-49.\",\n    \"dueAt\": \"2026-11-27T23:59:59Z\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
@@ -6740,23 +6731,51 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" },
-              { "key": "Accept", "value": "application/json", "type": "text" },
-              { "key": "X-CSRF-Token", "value": "{{csrf_token}}", "description": "Derived CSRF token dari session", "type": "text" }
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
             ],
             "url": {
               "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "quizzes", ":quizId"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quizzes",
+                ":quizId"
+              ],
               "variable": [
-                { "key": "quizId", "value": "{{sample_quizId}}", "description": "UUID Quiz" }
+                {
+                  "key": "quizId",
+                  "value": "{{sample_quizId}}",
+                  "description": "UUID Quiz"
+                }
               ]
             },
             "description": "Memperbarui metadata quiz dan seluruh daftar soal. Urutan questionIds menjadi urutan soal; daftar baru menggantikan daftar lama.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [
@@ -6765,29 +6784,62 @@
               "originalRequest": {
                 "method": "PUT",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json", "type": "text" },
-                  { "key": "Accept", "value": "application/json", "type": "text" },
-                  { "key": "X-CSRF-Token", "value": "{{csrf_token}}", "description": "Derived CSRF token dari session", "type": "text" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
                 ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["api", "v1", "quizzes", ":quizId"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId"
+                  ],
                   "variable": [
-                    { "key": "quizId", "value": "{{sample_quizId}}", "description": "UUID Quiz" }
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
                   ]
                 },
                 "description": "Memperbarui metadata quiz dan urutan soal dengan payload lengkap.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
-                  "options": { "raw": { "language": "json" } }
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "status": "OK",
               "code": 200,
               "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"PTS Fisika Bab 2 & 3\",\n    \"examType\": \"pts\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
@@ -8044,6 +8096,19 @@
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"success\": true,\n    \"matched\": false,\n    \"score\": 42.1,\n    \"externalUserId\": \"\",\n    \"message\": \"Sidik jari tidak dikenali\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"runStreamingEndpoints\") !== \"true\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
           ]
         },
         {
@@ -8230,6 +8295,19 @@
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"success\": true,\n    \"message\": \"Pendaftaran sidik jari binary berhasil\",\n    \"externalUserId\": \"siswa-2024101001\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"runStreamingEndpoints\") !== \"true\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
           ]
         },
         {
@@ -8379,6 +8457,114 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": \": connected\\n\\ndata: {\\\"externalUserId\\\":\\\"siswa-2024101001\\\",\\\"score\\\":95.2,\\\"timestamp\\\":\\\"2026-11-15T07:05:12Z\\\"}\\n\\n: keepalive\\n\\n\",\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"runStreamingEndpoints\") !== \"true\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Menghapus sesi login dari database dan membersihkan cookie session."
+          },
+          "response": [
+            {
+              "name": "204 No Content - Successfully Logged Out",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Menghapus sesi login dari database dan membersihkan cookie session."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "session=; Path=/; Max-Age=0; HttpOnly"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "csrf=; Path=/; Max-Age=0"
+                }
+              ],
+              "cookie": [],
+              "body": ""
             }
           ]
         }
