@@ -1,0 +1,549 @@
+Enum user_status {
+  active
+  inactive
+}
+
+Enum subject_type {
+  student
+  teacher
+}
+
+Enum attendance_status {
+  hadir
+  terlambat
+  izin
+  sakit
+  alpa
+}
+
+Enum attendance_source {
+  device
+  manual
+  correction
+}
+
+Enum attendance_event_type {
+  check_in
+  check_out
+}
+
+Enum correction_status {
+  pending
+  approved
+  rejected
+}
+
+Enum schedule_kind {
+  pelajaran
+  ujian
+  tryout
+}
+
+Enum question_type {
+  pilihan_ganda
+  pilihan_ganda_kompleks
+  benar_salah
+  rentang_nilai
+  essay
+}
+
+Enum question_bank_scope {
+  latihan
+  ujian
+}
+
+Enum quiz_attempt_status {
+  in_progress
+  submitted
+  graded
+}
+
+Enum quiz_exam_type {
+  latihan
+  ujian
+}
+
+Table users {
+  id uuid [pk]
+  email citext [not null]
+  password_hash text [not null]
+  full_name text [not null]
+  phone text
+  status user_status [not null, default: 'active']
+  last_login_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+
+  indexes {
+    (email) [unique, name: 'users_email_active_key']
+  }
+}
+
+Table roles {
+  code text [pk]
+  name text [not null]
+}
+
+Table user_roles {
+  user_id uuid [not null]
+  role_code text [not null]
+  granted_at timestamptz [not null]
+  granted_by uuid
+
+  indexes {
+    (user_id, role_code) [pk]
+  }
+}
+
+Table sessions {
+  id uuid [pk]
+  user_id uuid [not null]
+  token_hash text [not null, unique]
+  created_at timestamptz [not null]
+  last_seen_at timestamptz
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  ip inet
+  user_agent text
+}
+
+Table classes {
+  id uuid [pk]
+  name text [not null]
+  level text
+  homeroom_teacher_user_id uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table students {
+  user_id uuid [pk]
+  nis text [unique]
+  class_id uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table teachers {
+  user_id uuid [pk]
+  nip text [unique]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table subjects {
+  id uuid [pk]
+  code text [not null, unique]
+  name text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table teaching_assignments {
+  id uuid [pk]
+  teacher_user_id uuid [not null]
+  subject_id uuid [not null]
+  class_id uuid [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+
+  indexes {
+    (teacher_user_id, subject_id, class_id) [unique]
+  }
+}
+
+Table schedules {
+  id uuid [pk]
+  class_id uuid [not null]
+  subject_id uuid [not null]
+  teacher_user_id uuid
+  day_of_week smallint [not null]
+  start_time time [not null]
+  end_time time [not null]
+  kind schedule_kind [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table school_settings {
+  id smallint [pk]
+  first_entry_time time [not null]
+  timezone text [not null]
+  late_tolerance_minutes integer [not null]
+  updated_by uuid
+  updated_at timestamptz [not null]
+}
+
+Table devices {
+  id uuid [pk]
+  name text [not null]
+  location text
+  serial text [unique]
+  is_active boolean [not null]
+  credential_ref text
+  last_seen_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table biometric_identities {
+  id uuid [pk]
+  identifier text [not null, unique]
+  subject_user_id uuid [not null]
+  subject_type subject_type [not null]
+  is_active boolean [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table attendance_events {
+  id bigint [pk, increment]
+  device_id uuid [not null]
+  identifier text [not null]
+  subject_user_id uuid
+  event_type attendance_event_type [not null]
+  occurred_at timestamptz [not null]
+  received_at timestamptz [not null]
+  raw_payload jsonb
+
+  indexes {
+    (device_id, identifier, occurred_at, event_type) [unique]
+  }
+}
+
+Table attendance_records {
+  id uuid [pk]
+  subject_user_id uuid [not null]
+  subject_type subject_type [not null]
+  attendance_date date [not null]
+  check_in_at timestamptz
+  check_out_at timestamptz
+  status attendance_status [not null]
+  source attendance_source [not null]
+  check_in_device_id uuid
+  check_out_device_id uuid
+  late_minutes integer
+  note text
+  created_by uuid
+  updated_by uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+
+  indexes {
+    (subject_user_id, attendance_date) [unique]
+  }
+}
+
+Table attendance_corrections {
+  id uuid [pk]
+  attendance_record_id uuid [not null]
+  requested_by uuid [not null]
+  reason text [not null]
+  old_status attendance_status
+  new_status attendance_status [not null]
+  status correction_status [not null]
+  review_note text
+  reviewed_by uuid
+  reviewed_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table audit_logs {
+  id bigint [pk, increment]
+  actor_user_id uuid
+  entity_type text [not null]
+  entity_id text [not null]
+  action text [not null]
+  before_data jsonb
+  after_data jsonb
+  created_at timestamptz [not null]
+}
+
+Table notifications {
+  id uuid [pk]
+  user_id uuid [not null]
+  type text [not null]
+  payload jsonb
+  read_at timestamptz
+  created_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table assessments {
+  id uuid [pk]
+  class_id uuid [not null]
+  subject_id uuid [not null]
+  teacher_user_id uuid [not null]
+  kind text [not null]
+  kkm numeric
+  is_remedial boolean [not null]
+  period text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table assessment_scores {
+  id uuid [pk]
+  assessment_id uuid [not null]
+  student_user_id uuid [not null]
+  score numeric [not null]
+  updated_by uuid
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+
+  indexes {
+    (assessment_id, student_user_id) [unique]
+  }
+}
+
+Table assignments {
+  id uuid [pk]
+  class_id uuid [not null]
+  subject_id uuid [not null]
+  teacher_user_id uuid [not null]
+  title text [not null]
+  description text
+  due_at timestamptz [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table assignment_submissions {
+  id uuid [pk]
+  assignment_id uuid [not null]
+  student_user_id uuid [not null]
+  submitted_at timestamptz
+  score numeric
+  note text
+  graded_by uuid
+  graded_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+
+  
+}
+
+Table question_banks {
+  id uuid [pk]
+  subject_id uuid [not null]
+  owner_id uuid [not null]
+  scope question_bank_scope [not null]
+  name text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table questions {
+  id uuid [pk]
+  bank_id uuid [not null]
+  type question_type [not null]
+  body text [not null]
+  options jsonb
+  answer_key jsonb
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table quizzes {
+  id uuid [pk]
+  subject_id uuid [not null]
+  owner_id uuid [not null]
+  title text [not null]
+  description text
+  exam_type quiz_exam_type [not null]
+  published_at timestamptz
+  start_time timestamptz
+  end_time timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table quiz_questions {
+  quiz_id uuid [not null]
+  question_id uuid [not null]
+  question_number integer [not null]
+
+  indexes {
+    (quiz_id, question_id) [pk]
+  }
+}
+
+Table quiz_attempts {
+  id uuid [pk]
+  quiz_id uuid [not null]
+  student_user_id uuid [not null]
+  started_at timestamptz [not null]
+  submitted_at timestamptz
+  status quiz_attempt_status [not null]
+  score numeric
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table quiz_answers {
+  id uuid [pk]
+  attempt_id uuid [not null]
+  question_id uuid [not null]
+  answer jsonb
+  is_correct boolean
+  score numeric
+  feedback text
+  graded_by uuid
+  graded_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (attempt_id, question_id) [unique]
+  }
+}
+
+Table counseling_notes {
+  id uuid [pk]
+  student_user_id uuid [not null]
+  author_id uuid [not null]
+  note text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table counseling_followups {
+  id uuid [pk]
+  note_id uuid [not null]
+  note text [not null]
+  created_by uuid [not null]
+  created_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table aptitude_results {
+  id uuid [pk]
+  student_user_id uuid [not null]
+  result text [not null]
+  assessed_at timestamptz [not null]
+  created_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table target_majors {
+  id uuid [pk]
+  student_user_id uuid [not null]
+  major text [not null]
+  created_at timestamptz [not null]
+}
+
+Table passing_grades {
+  id uuid [pk]
+  university text [not null]
+  major text [not null]
+  score numeric [not null]
+  year integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+// Relationships
+
+Ref: user_roles.user_id > users.id
+Ref: user_roles.role_code > roles.code
+Ref: user_roles.granted_by > users.id
+
+Ref: sessions.user_id > users.id
+
+Ref: classes.homeroom_teacher_user_id > users.id
+
+Ref: students.user_id > users.id
+Ref: students.class_id > classes.id
+
+Ref: teachers.user_id > users.id
+
+Ref: teaching_assignments.teacher_user_id > users.id
+Ref: teaching_assignments.subject_id > subjects.id
+Ref: teaching_assignments.class_id > classes.id
+
+Ref: schedules.class_id > classes.id
+Ref: schedules.subject_id > subjects.id
+Ref: schedules.teacher_user_id > users.id
+
+Ref: school_settings.updated_by > users.id
+
+Ref: biometric_identities.subject_user_id > users.id
+
+Ref: attendance_events.device_id > devices.id
+Ref: attendance_events.subject_user_id > users.id
+
+Ref: attendance_records.subject_user_id > users.id
+Ref: attendance_records.check_in_device_id > devices.id
+Ref: attendance_records.check_out_device_id > devices.id
+Ref: attendance_records.created_by > users.id
+Ref: attendance_records.updated_by > users.id
+
+Ref: attendance_corrections.attendance_record_id > attendance_records.id
+Ref: attendance_corrections.requested_by > users.id
+Ref: attendance_corrections.reviewed_by > users.id
+
+Ref: audit_logs.actor_user_id > users.id
+
+Ref: notifications.user_id > users.id
+
+Ref: assessments.class_id > classes.id
+Ref: assessments.subject_id > subjects.id
+Ref: assessments.teacher_user_id > users.id
+
+Ref: assessment_scores.assessment_id > assessments.id
+Ref: assessment_scores.student_user_id > users.id
+Ref: assessment_scores.updated_by > users.id
+
+Ref: assignments.class_id > classes.id
+Ref: assignments.subject_id > subjects.id
+Ref: assignments.teacher_user_id > users.id
+
+Ref: assignment_submissions.assignment_id > assignments.id
+Ref: assignment_submissions.student_user_id > users.id
+Ref: assignment_submissions.graded_by > users.id
+
+Ref: question_banks.subject_id > subjects.id
+Ref: question_banks.owner_id > users.id
+
+Ref: questions.bank_id > question_banks.id
+
+Ref: quizzes.subject_id > subjects.id
+Ref: quizzes.owner_id > users.id
+
+Ref: quiz_questions.quiz_id > quizzes.id
+Ref: quiz_questions.question_id > questions.id
+
+Ref: quiz_attempts.quiz_id > quizzes.id
+Ref: quiz_attempts.student_user_id > users.id
+
+Ref: quiz_answers.attempt_id > quiz_attempts.id
+Ref: quiz_answers.question_id > questions.id
+Ref: quiz_answers.graded_by > users.id
+
+Ref: counseling_notes.student_user_id > users.id
+Ref: counseling_notes.author_id > users.id
+
+Ref: counseling_followups.note_id > counseling_notes.id
+Ref: counseling_followups.created_by > users.id
+
+Ref: aptitude_results.student_user_id > users.id
+
+Ref: target_majors.student_user_id > users.id
