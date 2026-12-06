@@ -2339,7 +2339,7 @@ components:
         kind: { $ref: '#/components/schemas/ScheduleKind' }
     QuizExamType:
       type: string
-      enum: [latihan, ulangan_harian, pts, pas]
+      enum: [latihan, ulangan_harian, pts, pas, remedial]
     QuizInput:
       type: object
       required: [subjectId, title, examType, questionIds]
@@ -2351,6 +2351,7 @@ components:
         publishedAt: { type: string, format: date-time, nullable: true }
         startTime: { type: string, format: date-time, nullable: true }
         endTime: { type: string, format: date-time, nullable: true }
+        remedialQuizId: { type: string, format: uuid, nullable: true }
         questionIds:
           type: array
           items: { type: string, format: uuid }
@@ -2362,6 +2363,7 @@ components:
         subjectId: { type: string, format: uuid }
         description: { type: string, nullable: true }
         examType: { $ref: '#/components/schemas/QuizExamType' }
+        remedialQuizId: { type: string, format: uuid, nullable: true }
     QuizQuestion:
       type: object
       properties:

@@ -12,18 +12,19 @@ import (
 )
 
 type quizModel struct {
-	ID          string         `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
-	SubjectID   string         `gorm:"column:subject_id"`
-	OwnerID     string         `gorm:"column:owner_id"`
-	Title       string         `gorm:"column:title"`
-	Description *string        `gorm:"column:description"`
-	ExamType    string         `gorm:"column:exam_type"`
-	PublishedAt *time.Time     `gorm:"column:published_at"`
-	StartTime   *time.Time     `gorm:"column:start_time"`
-	EndTime     *time.Time     `gorm:"column:end_time"`
-	CreatedAt   time.Time      `gorm:"column:created_at"`
-	UpdatedAt   time.Time      `gorm:"column:updated_at"`
-	DeletedAt   gorm.DeletedAt `gorm:"column:deleted_at;index"`
+	ID             string         `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
+	SubjectID      string         `gorm:"column:subject_id"`
+	OwnerID        string         `gorm:"column:owner_id"`
+	Title          string         `gorm:"column:title"`
+	Description    *string        `gorm:"column:description"`
+	ExamType       string         `gorm:"column:exam_type"`
+	RemedialQuizID *string        `gorm:"column:remedial_quiz_id"`
+	PublishedAt    *time.Time     `gorm:"column:published_at"`
+	StartTime      *time.Time     `gorm:"column:start_time"`
+	EndTime        *time.Time     `gorm:"column:end_time"`
+	CreatedAt      time.Time      `gorm:"column:created_at"`
+	UpdatedAt      time.Time      `gorm:"column:updated_at"`
+	DeletedAt      gorm.DeletedAt `gorm:"column:deleted_at;index"`
 }
 
 func (quizModel) TableName() string {
@@ -40,15 +41,16 @@ func NewQuizRepository(db *gorm.DB) *QuizRepository {
 
 func (r *QuizRepository) Create(ctx context.Context, quiz quizdomain.Quiz) (string, error) {
 	model := quizModel{
-		ID:          quiz.ID,
-		SubjectID:   quiz.SubjectID,
-		OwnerID:     quiz.OwnerID,
-		Title:       quiz.Title,
-		Description: quiz.Description,
-		ExamType:    string(quiz.ExamType),
-		PublishedAt: quiz.PublishedAt,
-		StartTime:   quiz.StartTime,
-		EndTime:     quiz.EndTime,
+		ID:             quiz.ID,
+		SubjectID:      quiz.SubjectID,
+		OwnerID:        quiz.OwnerID,
+		Title:          quiz.Title,
+		Description:    quiz.Description,
+		ExamType:       string(quiz.ExamType),
+		RemedialQuizID: quiz.RemedialQuizID,
+		PublishedAt:    quiz.PublishedAt,
+		StartTime:      quiz.StartTime,
+		EndTime:        quiz.EndTime,
 	}
 	if err := r.db.WithContext(ctx).Create(&model).Error; err != nil {
 		return "", err
@@ -83,14 +85,15 @@ func (r *QuizRepository) ListByOwnerID(ctx context.Context, ownerID string) ([]q
 
 func (r *QuizRepository) Update(ctx context.Context, quiz quizdomain.Quiz) error {
 	result := r.db.WithContext(ctx).Model(&quizModel{}).Where("id = ?", quiz.ID).Updates(map[string]interface{}{
-		"subject_id":   quiz.SubjectID,
-		"owner_id":     quiz.OwnerID,
-		"title":        quiz.Title,
-		"description":  quiz.Description,
-		"exam_type":    string(quiz.ExamType),
-		"published_at": quiz.PublishedAt,
-		"start_time":   quiz.StartTime,
-		"end_time":     quiz.EndTime,
+		"subject_id":       quiz.SubjectID,
+		"owner_id":         quiz.OwnerID,
+		"title":            quiz.Title,
+		"description":      quiz.Description,
+		"exam_type":        string(quiz.ExamType),
+		"remedial_quiz_id": quiz.RemedialQuizID,
+		"published_at":     quiz.PublishedAt,
+		"start_time":       quiz.StartTime,
+		"end_time":         quiz.EndTime,
 	})
 	if result.Error != nil {
 		return result.Error
@@ -114,17 +117,18 @@ func (r *QuizRepository) Delete(ctx context.Context, id string) error {
 
 func (r *QuizRepository) toDomain(model quizModel) quizdomain.Quiz {
 	return quizdomain.Quiz{
-		ID:          model.ID,
-		SubjectID:   model.SubjectID,
-		OwnerID:     model.OwnerID,
-		Title:       model.Title,
-		Description: model.Description,
-		ExamType:    quizdomain.QuizExamType(model.ExamType),
-		PublishedAt: model.PublishedAt,
-		StartTime:   model.StartTime,
-		EndTime:     model.EndTime,
-		CreatedAt:   model.CreatedAt,
-		UpdatedAt:   model.UpdatedAt,
+		ID:             model.ID,
+		SubjectID:      model.SubjectID,
+		OwnerID:        model.OwnerID,
+		Title:          model.Title,
+		Description:    model.Description,
+		ExamType:       quizdomain.QuizExamType(model.ExamType),
+		RemedialQuizID: model.RemedialQuizID,
+		PublishedAt:    model.PublishedAt,
+		StartTime:      model.StartTime,
+		EndTime:        model.EndTime,
+		CreatedAt:      model.CreatedAt,
+		UpdatedAt:      model.UpdatedAt,
 	}
 }
 

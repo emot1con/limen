@@ -55,26 +55,28 @@ func NewUseCase(
 }
 
 type CreateQuizInput struct {
-	SubjectID   string
-	OwnerID     string
-	Title       string
-	Description *string
-	ExamType    quizdomain.QuizExamType
-	PublishedAt *time.Time
-	StartTime   *time.Time
-	EndTime     *time.Time
-	QuestionIDs []string
+	SubjectID      string
+	OwnerID        string
+	Title          string
+	Description    *string
+	ExamType       quizdomain.QuizExamType
+	PublishedAt    *time.Time
+	StartTime      *time.Time
+	EndTime        *time.Time
+	QuestionIDs    []string
+	RemedialQuizID *string
 }
 
 type UpdateQuizInput struct {
-	SubjectID   string
-	Title       string
-	Description *string
-	ExamType    quizdomain.QuizExamType
-	PublishedAt *time.Time
-	StartTime   *time.Time
-	EndTime     *time.Time
-	QuestionIDs []string
+	SubjectID      string
+	Title          string
+	Description    *string
+	ExamType       quizdomain.QuizExamType
+	PublishedAt    *time.Time
+	StartTime      *time.Time
+	EndTime        *time.Time
+	QuestionIDs    []string
+	RemedialQuizID *string
 }
 
 type SaveAnswerResult struct {
@@ -113,15 +115,19 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 		uc.logError(err, "quiz_create_validate_questions", nil)
 		return quizdomain.QuizDetail{}, err
 	}
+	if err := uc.validateRemedialQuiz(ctx, input.SubjectID, input.ExamType, input.RemedialQuizID, ""); err != nil {
+		return quizdomain.QuizDetail{}, err
+	}
 	id, err := uc.quizzes.Create(ctx, quizdomain.Quiz{
-		SubjectID:   input.SubjectID,
-		OwnerID:     input.OwnerID,
-		Title:       strings.TrimSpace(input.Title),
-		Description: input.Description,
-		ExamType:    input.ExamType,
-		PublishedAt: input.PublishedAt,
-		StartTime:   input.StartTime,
-		EndTime:     input.EndTime,
+		SubjectID:      input.SubjectID,
+		OwnerID:        input.OwnerID,
+		Title:          strings.TrimSpace(input.Title),
+		Description:    input.Description,
+		ExamType:       input.ExamType,
+		RemedialQuizID: input.RemedialQuizID,
+		PublishedAt:    input.PublishedAt,
+		StartTime:      input.StartTime,
+		EndTime:        input.EndTime,
 	})
 	if err != nil {
 		uc.logError(err, "quiz_create", nil)
@@ -165,10 +171,14 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 		uc.logError(err, "quiz_update_get", logrus.Fields{"quiz_id": quizID})
 		return quizdomain.QuizDetail{}, err
 	}
+	if err := uc.validateRemedialQuiz(ctx, input.SubjectID, input.ExamType, input.RemedialQuizID, quizID); err != nil {
+		return quizdomain.QuizDetail{}, err
+	}
 	quiz.SubjectID = input.SubjectID
 	quiz.Title = strings.TrimSpace(input.Title)
 	quiz.Description = input.Description
 	quiz.ExamType = input.ExamType
+	quiz.RemedialQuizID = input.RemedialQuizID
 	quiz.PublishedAt = input.PublishedAt
 	quiz.StartTime = input.StartTime
 	quiz.EndTime = input.EndTime
@@ -583,11 +593,28 @@ func attemptView(attempt quizdomain.QuizAttempt, quizTitle string) quizdomain.At
 
 func validExamType(examType quizdomain.QuizExamType) bool {
 	switch examType {
-	case quizdomain.QuizExamTypePractice, quizdomain.QuizExamTypeDailyTest, quizdomain.QuizExamTypeMidterm, quizdomain.QuizExamTypeFinal:
+	case quizdomain.QuizExamTypePractice, quizdomain.QuizExamTypeDailyTest, quizdomain.QuizExamTypeMidterm, quizdomain.QuizExamTypeFinal, quizdomain.QuizExamTypeRemedial:
 		return true
 	default:
 		return false
 	}
+}
+
+func (uc *UseCase) validateRemedialQuiz(ctx context.Context, subjectID string, examType quizdomain.QuizExamType, remedialQuizID *string, quizID string) error {
+	if remedialQuizID == nil {
+		return nil
+	}
+	if *remedialQuizID == quizID || (examType != quizdomain.QuizExamTypeMidterm && examType != quizdomain.QuizExamTypeFinal) {
+		return domain.ErrInvalid
+	}
+	remedial, err := uc.quizzes.FindByID(ctx, *remedialQuizID)
+	if err != nil {
+		return err
+	}
+	if remedial.ExamType != quizdomain.QuizExamTypeRemedial || remedial.SubjectID != subjectID {
+		return domain.ErrInvalid
+	}
+	return nil
 }
 
 func percentage(sum float64, total int) float64 {

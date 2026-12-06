@@ -32,6 +32,7 @@ const (
 	QuizExamTypeDailyTest QuizExamType = "ulangan_harian"
 	QuizExamTypeMidterm   QuizExamType = "pts"
 	QuizExamTypeFinal     QuizExamType = "pas"
+	QuizExamTypeRemedial  QuizExamType = "remedial"
 )
 
 type QuestionBank struct {
@@ -67,17 +68,18 @@ type Question struct {
 }
 
 type Quiz struct {
-	ID          string
-	SubjectID   string
-	OwnerID     string
-	Title       string
-	Description *string
-	ExamType    QuizExamType
-	PublishedAt *time.Time
-	StartTime   *time.Time
-	EndTime     *time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID             string
+	SubjectID      string
+	OwnerID        string
+	Title          string
+	Description    *string
+	ExamType       QuizExamType
+	RemedialQuizID *string
+	PublishedAt    *time.Time
+	StartTime      *time.Time
+	EndTime        *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type QuizQuestion struct {
@@ -122,11 +124,12 @@ const (
 )
 
 type QuizSummary struct {
-	ID          string
-	Title       string
-	SubjectID   string
-	Description *string
-	ExamType    QuizExamType
+	ID             string
+	Title          string
+	SubjectID      string
+	Description    *string
+	ExamType       QuizExamType
+	RemedialQuizID *string
 }
 
 type QuizFilter struct {
@@ -150,12 +153,13 @@ type QuestionOption struct {
 }
 
 type QuizDetail struct {
-	ID        string
-	Title     string
-	ExamType  QuizExamType
-	StartTime *time.Time
-	EndTime   *time.Time
-	Questions []QuizQuestionDetail
+	ID             string
+	Title          string
+	ExamType       QuizExamType
+	RemedialQuizID *string
+	StartTime      *time.Time
+	EndTime        *time.Time
+	Questions      []QuizQuestionDetail
 }
 
 type AttemptFilter struct {

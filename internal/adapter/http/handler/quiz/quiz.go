@@ -24,14 +24,15 @@ func NewQuizHandler(quiz *quizuc.UseCase) *QuizHandler {
 
 func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 	var req struct {
-		SubjectID   string   `json:"subjectId"`
-		Title       string   `json:"title"`
-		Description *string  `json:"description"`
-		ExamType    string   `json:"examType"`
-		PublishedAt *string  `json:"publishedAt"`
-		StartTime   *string  `json:"startTime"`
-		EndTime     *string  `json:"endTime"`
-		QuestionIDs []string `json:"questionIds"`
+		SubjectID      string   `json:"subjectId"`
+		Title          string   `json:"title"`
+		Description    *string  `json:"description"`
+		ExamType       string   `json:"examType"`
+		PublishedAt    *string  `json:"publishedAt"`
+		StartTime      *string  `json:"startTime"`
+		EndTime        *string  `json:"endTime"`
+		RemedialQuizID *string  `json:"remedialQuizId"`
+		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ValidationBody(c)
@@ -46,7 +47,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 	}
 	examType := quizdomain.QuizExamType(strings.TrimSpace(req.ExamType))
 	if !validQuizExamType(examType) {
-		fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, or pas"})
+		fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, pas, or remedial"})
 	}
 	publishedAt, ok := parseTimePtr(req.PublishedAt, "publishedAt", &fields)
 	startTime, okStart := parseTimePtr(req.StartTime, "startTime", &fields)
@@ -63,6 +64,9 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
+	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
+		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
+	}
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
@@ -73,15 +77,16 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		return
 	}
 	detail, err := h.quiz.CreateQuiz(c.Request.Context(), quizuc.CreateQuizInput{
-		SubjectID:   req.SubjectID,
-		OwnerID:     ownerID,
-		Title:       req.Title,
-		Description: req.Description,
-		ExamType:    examType,
-		PublishedAt: publishedAt,
-		StartTime:   startTime,
-		EndTime:     endTime,
-		QuestionIDs: req.QuestionIDs,
+		SubjectID:      req.SubjectID,
+		OwnerID:        ownerID,
+		Title:          req.Title,
+		Description:    req.Description,
+		ExamType:       examType,
+		PublishedAt:    publishedAt,
+		StartTime:      startTime,
+		EndTime:        endTime,
+		RemedialQuizID: req.RemedialQuizID,
+		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
 		common.WriteMappedError(c, err)
@@ -109,14 +114,15 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		return
 	}
 	var req struct {
-		SubjectID   string   `json:"subjectId"`
-		Title       string   `json:"title"`
-		Description *string  `json:"description"`
-		ExamType    string   `json:"examType"`
-		PublishedAt *string  `json:"publishedAt"`
-		StartTime   *string  `json:"startTime"`
-		EndTime     *string  `json:"endTime"`
-		QuestionIDs []string `json:"questionIds"`
+		SubjectID      string   `json:"subjectId"`
+		Title          string   `json:"title"`
+		Description    *string  `json:"description"`
+		ExamType       string   `json:"examType"`
+		PublishedAt    *string  `json:"publishedAt"`
+		StartTime      *string  `json:"startTime"`
+		EndTime        *string  `json:"endTime"`
+		RemedialQuizID *string  `json:"remedialQuizId"`
+		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ValidationBody(c)
@@ -131,7 +137,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 	}
 	examType := quizdomain.QuizExamType(strings.TrimSpace(req.ExamType))
 	if !validQuizExamType(examType) {
-		fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, or pas"})
+		fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, pas, or remedial"})
 	}
 	publishedAt, ok := parseTimePtr(req.PublishedAt, "publishedAt", &fields)
 	startTime, okStart := parseTimePtr(req.StartTime, "startTime", &fields)
@@ -148,19 +154,23 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
+	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
+		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
+	}
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
 	detail, err := h.quiz.UpdateQuiz(c.Request.Context(), quizID, quizuc.UpdateQuizInput{
-		SubjectID:   req.SubjectID,
-		Title:       req.Title,
-		Description: req.Description,
-		ExamType:    examType,
-		PublishedAt: publishedAt,
-		StartTime:   startTime,
-		EndTime:     endTime,
-		QuestionIDs: req.QuestionIDs,
+		SubjectID:      req.SubjectID,
+		Title:          req.Title,
+		Description:    req.Description,
+		ExamType:       examType,
+		PublishedAt:    publishedAt,
+		StartTime:      startTime,
+		EndTime:        endTime,
+		RemedialQuizID: req.RemedialQuizID,
+		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
 		common.WriteMappedError(c, err)
@@ -184,7 +194,7 @@ func (h *QuizHandler) ListQuizzes(c *gin.Context) {
 	if raw := strings.TrimSpace(c.Query("examType")); raw != "" {
 		filter.ExamType = quizdomain.QuizExamType(raw)
 		if !validQuizExamType(filter.ExamType) {
-			fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, or pas"})
+			fields = append(fields, response.FieldError{Field: "examType", Message: "must be latihan, ulangan_harian, pts, pas, or remedial"})
 		}
 	}
 	if raw := strings.TrimSpace(c.Query("status")); raw != "" {
@@ -377,7 +387,7 @@ func (h *QuizHandler) GradeAnswer(c *gin.Context) {
 
 func validQuizExamType(examType quizdomain.QuizExamType) bool {
 	switch examType {
-	case quizdomain.QuizExamTypePractice, quizdomain.QuizExamTypeDailyTest, quizdomain.QuizExamTypeMidterm, quizdomain.QuizExamTypeFinal:
+	case quizdomain.QuizExamTypePractice, quizdomain.QuizExamTypeDailyTest, quizdomain.QuizExamTypeMidterm, quizdomain.QuizExamTypeFinal, quizdomain.QuizExamTypeRemedial:
 		return true
 	default:
 		return false
@@ -403,7 +413,7 @@ func validAttemptStatus(status quizdomain.QuizAttemptStatus) bool {
 }
 
 func quizSummaryJSON(item quizdomain.QuizSummary) gin.H {
-	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "description": item.Description, "examType": item.ExamType}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID}
 }
 
 func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
@@ -421,7 +431,7 @@ func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
 			"options":        options,
 		}
 	}
-	return gin.H{"id": item.ID, "title": item.Title, "examType": item.ExamType, "startTime": item.StartTime, "endTime": item.EndTime, "questions": questions}
+	return gin.H{"id": item.ID, "title": item.Title, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "startTime": item.StartTime, "endTime": item.EndTime, "questions": questions}
 }
 
 func attemptJSON(item quizdomain.Attempt) gin.H {

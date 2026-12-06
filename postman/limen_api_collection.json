@@ -85,6 +85,12 @@
       "description": "Contoh UUID Quiz"
     },
     {
+      "key": "sample_remedialQuizId",
+      "value": "e23a4b5c-6d7e-8f90-1a2b-3c4d5e6f7081",
+      "type": "string",
+      "description": "Contoh UUID quiz bertipe remedial"
+    },
+    {
       "key": "sample_attemptId",
       "value": "e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70",
       "type": "string",
@@ -6534,7 +6540,7 @@
                 {
                   "key": "examType",
                   "value": "pts",
-                  "description": "latihan, ulangan_harian, pts, pas",
+                  "description": "latihan, ulangan_harian, pts, pas, remedial",
                   "disabled": true
                 }
               ]
@@ -6602,7 +6608,7 @@
                     {
                       "key": "examType",
                       "value": "pts",
-                      "description": "latihan, ulangan_harian, pts, pas",
+                      "description": "latihan, ulangan_harian, pts, pas, remedial",
                       "disabled": true
                     }
                   ]
@@ -6659,7 +6665,7 @@
             "description": "Guru merakit kuis baru dari butir-butir soal yang ada di bank soal.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6701,10 +6707,10 @@
                     "quizzes"
                   ]
                 },
-                "description": "Guru merakit kuis baru dari butir-butir soal yang ada di bank soal.",
+            "description": "Guru membuat quiz, termasuk quiz bertipe remedial. Hanya quiz pts atau pas boleh memakai remedialQuizId yang mengarah ke quiz remedial pada mata pelajaran sama.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6767,10 +6773,10 @@
                 }
               ]
             },
-            "description": "Memperbarui metadata quiz dan seluruh daftar soal. Urutan questionIds menjadi urutan soal; daftar baru menggantikan daftar lama.",
+            "description": "Memperbarui metadata quiz dan seluruh daftar soal. remedialQuizId hanya untuk quiz pts atau pas dan harus mengarah ke quiz remedial pada mata pelajaran sama.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6823,7 +6829,7 @@
                 "description": "Memperbarui metadata quiz dan urutan soal dengan payload lengkap.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"

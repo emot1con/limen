@@ -313,6 +313,52 @@ func TestUpdateQuizReplacesQuestionOrder(t *testing.T) {
 	}
 }
 
+func TestCreateQuizAcceptsSameSubjectRemedialQuiz(t *testing.T) {
+	uc, quizzes, questions, _, _, _, _ := newQuizUseCase()
+	remedialQuizID := "quiz-remedial"
+	quizzes.quizzes[remedialQuizID] = quizdomain.Quiz{ID: remedialQuizID, SubjectID: "subject-1", ExamType: quizdomain.QuizExamTypeRemedial}
+	questions.questions["q-1"] = quizdomain.Question{ID: "q-1"}
+
+	_, err := uc.CreateQuiz(context.Background(), CreateQuizInput{
+		SubjectID:      "subject-1",
+		OwnerID:        "teacher-1",
+		Title:          "Quiz utama",
+		ExamType:       quizdomain.QuizExamTypeMidterm,
+		RemedialQuizID: &remedialQuizID,
+		QuestionIDs:    []string{"q-1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if quizzes.quizzes["quiz-1"].RemedialQuizID == nil || *quizzes.quizzes["quiz-1"].RemedialQuizID != remedialQuizID {
+		t.Fatalf("unexpected remedial quiz ID: %#v", quizzes.quizzes["quiz-1"].RemedialQuizID)
+	}
+}
+
+func TestCreateQuizRejectsInvalidRemedialQuiz(t *testing.T) {
+	cases := []struct {
+		name     string
+		quiz     quizdomain.Quiz
+		examType quizdomain.QuizExamType
+	}{
+		{name: "different subject", quiz: quizdomain.Quiz{ID: "quiz-remedial", SubjectID: "subject-2", ExamType: quizdomain.QuizExamTypeRemedial}, examType: quizdomain.QuizExamTypeMidterm},
+		{name: "not remedial", quiz: quizdomain.Quiz{ID: "quiz-remedial", SubjectID: "subject-1", ExamType: quizdomain.QuizExamTypePractice}, examType: quizdomain.QuizExamTypeMidterm},
+		{name: "source not midterm or final", quiz: quizdomain.Quiz{ID: "quiz-remedial", SubjectID: "subject-1", ExamType: quizdomain.QuizExamTypeRemedial}, examType: quizdomain.QuizExamTypeDailyTest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			uc, quizzes, questions, _, _, _, _ := newQuizUseCase()
+			quizzes.quizzes[tc.quiz.ID] = tc.quiz
+			questions.questions["q-1"] = quizdomain.Question{ID: "q-1"}
+			remedialQuizID := tc.quiz.ID
+			_, err := uc.CreateQuiz(context.Background(), CreateQuizInput{SubjectID: "subject-1", OwnerID: "teacher-1", Title: "Quiz utama", ExamType: tc.examType, RemedialQuizID: &remedialQuizID, QuestionIDs: []string{"q-1"}})
+			if !errors.Is(err, domain.ErrInvalid) {
+				t.Fatalf("expected invalid error, got %v", err)
+			}
+		})
+	}
+}
+
 func TestStartAttemptRejectsActiveAttempt(t *testing.T) {
 	uc, quizzes, _, _, attempts, _, _ := newQuizUseCase()
 	quizzes.quizzes["quiz-1"] = quizdomain.Quiz{ID: "quiz-1", Title: "Quiz"}
