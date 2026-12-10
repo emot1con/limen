@@ -17,7 +17,7 @@ func NewLogger(cfg *Config) (*logrus.Logger, error) {
 	logger.SetOutput(os.Stdout)
 	logger.SetLevel(level)
 	logger.SetReportCaller(false)
-	if cfg.AppEnv == "production" {
+	if cfg.AppEnv == "production" || cfg.AppEnv == "staging" {
 		logger.SetFormatter(&logrus.JSONFormatter{})
 	} else {
 		logger.SetFormatter(&logrus.TextFormatter{FullTimestamp: true})

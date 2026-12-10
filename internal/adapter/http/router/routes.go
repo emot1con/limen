@@ -89,6 +89,12 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 
 	adminRead := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireRole("admin"))
 	adminWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF(), authMiddleware.RequireRole("admin"))
+	teacherAdminRead := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireRole("guru_mapel", "guru_wali", "guru_bk", "admin"))
+	teacherAdminWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF(), authMiddleware.RequireRole("guru_mapel", "guru_wali", "guru_bk", "admin"))
+	counselingWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF(), authMiddleware.RequireRole("guru_wali", "guru_bk"))
+	studentWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF(), authMiddleware.RequireRole("siswa"))
+	authRead := v1.Group("", authMiddleware.Authenticate())
+	authWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF())
 
 	adminRead.GET("/settings/school", masterReadLimiter, adminHandler.GetSettings)
 	adminWrite.PUT("/settings/school", writeLimiter, adminHandler.UpdateSettings)
@@ -114,15 +120,15 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	adminRead.GET("/classes", masterReadLimiter, academicHandler.ListClasses)
+	authRead.GET("/classes", masterReadLimiter, academicHandler.ListClasses)
 	adminWrite.POST("/classes", writeLimiter, academicHandler.CreateClass)
 	adminWrite.PUT("/classes/:classId", writeLimiter, academicHandler.UpdateClass)
 
-	v1.GET("/subjects", authMiddleware.Authenticate(), authMiddleware.RequireRole("admin", "guru_mapel"), masterReadLimiter, academicHandler.ListSubjects)
+	authRead.GET("/subjects", masterReadLimiter, academicHandler.ListSubjects)
 	adminWrite.POST("/subjects", writeLimiter, academicHandler.CreateSubject)
 
-	adminRead.GET("/students", sensitiveReadLimiter, academicHandler.ListStudents)
-	adminRead.GET("/students/:studentId", sensitiveReadLimiter, academicHandler.GetStudent)
+	teacherAdminRead.GET("/students", sensitiveReadLimiter, academicHandler.ListStudents)
+	authRead.GET("/students/:studentId", sensitiveReadLimiter, academicHandler.GetStudent)
 	adminWrite.PATCH("/students/:studentId", writeLimiter, academicHandler.UpdateStudent)
 
 	scheduleHandler := schedule.NewScheduleHandler(scheduleuc.NewUseCase(
@@ -135,12 +141,12 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	adminRead.GET("/schedules", masterReadLimiter, scheduleHandler.ListSchedules)
+	authRead.GET("/schedules", masterReadLimiter, scheduleHandler.ListSchedules)
 	adminWrite.POST("/schedules", writeLimiter, scheduleHandler.CreateSchedule)
 	adminWrite.PUT("/schedules/:scheduleId", writeLimiter, scheduleHandler.UpdateSchedule)
 	adminWrite.DELETE("/schedules/:scheduleId", writeLimiter, scheduleHandler.DeleteSchedule)
 
-	adminRead.GET("/teaching-assignments", masterReadLimiter, academicHandler.ListAssignments)
+	authRead.GET("/teaching-assignments", masterReadLimiter, academicHandler.ListAssignments)
 	adminWrite.POST("/teaching-assignments", writeLimiter, academicHandler.CreateAssignment)
 
 	assessmentHandler := assessment.NewAssessmentHandler(assessmentuc.NewUseCase(
@@ -153,13 +159,10 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	adminRead.GET("/assessments", masterReadLimiter, assessmentHandler.List)
-	adminWrite.POST("/assessments", writeLimiter, assessmentHandler.Create)
-	adminRead.GET("/assessments/:assessmentId/scores", sensitiveReadLimiter, assessmentHandler.ListScores)
-	adminWrite.PUT("/assessments/:assessmentId/scores/:studentUserId", writeLimiter, assessmentHandler.UpsertScore)
-
-	authRead := v1.Group("", authMiddleware.Authenticate())
-	authWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF())
+	teacherAdminRead.GET("/assessments", masterReadLimiter, assessmentHandler.List)
+	teacherAdminWrite.POST("/assessments", writeLimiter, assessmentHandler.Create)
+	teacherAdminRead.GET("/assessments/:assessmentId/scores", sensitiveReadLimiter, assessmentHandler.ListScores)
+	teacherAdminWrite.PUT("/assessments/:assessmentId/scores/:studentUserId", writeLimiter, assessmentHandler.UpsertScore)
 
 	aptitudeHandler := aptitude.NewAptitudeHandler(aptitudeuc.NewUseCase(
 		postgrescounseling.NewAptitudeResultRepository(postgresDB),
@@ -171,8 +174,8 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	authRead.GET("/students/:studentId/aptitude-results", sensitiveReadLimiter, aptitudeHandler.ListAptitudeResults)
-	authWrite.POST("/students/:studentId/target-majors", writeLimiter, aptitudeHandler.CreateTargetMajor)
+	authRead.GET("/students/:studentId/aptitude-results", authMiddleware.RequireRole("siswa", "guru_wali", "guru_bk", "admin"), sensitiveReadLimiter, aptitudeHandler.ListAptitudeResults)
+	studentWrite.POST("/students/:studentId/target-majors", writeLimiter, aptitudeHandler.CreateTargetMajor)
 	authRead.GET("/passing-grades", masterReadLimiter, aptitudeHandler.ListPassingGrades)
 	authRead.GET("/passing-grades/:passingGradeId", masterReadLimiter, aptitudeHandler.GetPassingGrade)
 
@@ -183,10 +186,10 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	authRead.GET("/counseling-notes", sensitiveReadLimiter, counselingHandler.ListNotes)
-	authWrite.POST("/counseling-notes", writeLimiter, counselingHandler.CreateNote)
-	authWrite.PUT("/counseling-notes/:noteId", writeLimiter, counselingHandler.UpdateNote)
-	authWrite.POST("/counseling-notes/:noteId/followups", writeLimiter, counselingHandler.AddFollowup)
+	authRead.GET("/counseling-notes", authMiddleware.RequireRole("guru_wali", "guru_bk", "admin"), sensitiveReadLimiter, counselingHandler.ListNotes)
+	counselingWrite.POST("/counseling-notes", writeLimiter, counselingHandler.CreateNote)
+	counselingWrite.PUT("/counseling-notes/:noteId", writeLimiter, counselingHandler.UpdateNote)
+	counselingWrite.POST("/counseling-notes/:noteId/followups", writeLimiter, counselingHandler.AddFollowup)
 
 	reportHandler := report.NewReportsHandler(reportsuc.NewUseCase(
 		postgresreports.NewQueryRepository(postgresDB),
@@ -195,8 +198,8 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	))
 
 	authRead.GET("/reports/attendance", sensitiveReadLimiter, reportHandler.Attendance)
-	authRead.GET("/reports/grades", sensitiveReadLimiter, reportHandler.Grades)
-	authRead.GET("/students/:studentId/report-card", sensitiveReadLimiter, reportHandler.ReportCard)
+	teacherAdminRead.GET("/reports/grades", sensitiveReadLimiter, reportHandler.Grades)
+	teacherAdminRead.GET("/students/:studentId/report-card", sensitiveReadLimiter, reportHandler.ReportCard)
 
 	assignmentHandler := assignment.NewAssignmentHandler(assignmentuc.NewUseCase(
 		postgresassignment.NewAssignmentRepository(postgresDB),
@@ -209,10 +212,10 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	))
 
 	authRead.GET("/assignments", sensitiveReadLimiter, assignmentHandler.List)
-	authWrite.POST("/assignments", writeLimiter, assignmentHandler.Create)
-	authWrite.PUT("/assignments/:assignmentId", writeLimiter, assignmentHandler.Update)
-	authRead.GET("/assignments/:assignmentId/submissions", sensitiveReadLimiter, assignmentHandler.ListSubmissions)
-	authWrite.PUT("/assignments/:assignmentId/submissions/:studentUserId", writeLimiter, assignmentHandler.GradeSubmission)
+	teacherAdminWrite.POST("/assignments", writeLimiter, assignmentHandler.Create)
+	teacherAdminWrite.PUT("/assignments/:assignmentId", writeLimiter, assignmentHandler.Update)
+	teacherAdminRead.GET("/assignments/:assignmentId/submissions", sensitiveReadLimiter, assignmentHandler.ListSubmissions)
+	teacherAdminWrite.PUT("/assignments/:assignmentId/submissions/:studentUserId", writeLimiter, assignmentHandler.GradeSubmission)
 
 	questionBankHandler := question_bank.NewQuestionBankHandler(questionbankuc.NewUseCase(
 		postgresquiz.NewQuestionBankRepository(postgresDB),
@@ -221,12 +224,12 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 
-	authRead.GET("/question-banks", sensitiveReadLimiter, questionBankHandler.ListBanks)
-	authWrite.POST("/question-banks", writeLimiter, questionBankHandler.CreateBank)
-	authRead.GET("/question-banks/:bankId/questions", sensitiveReadLimiter, questionBankHandler.ListQuestions)
-	authWrite.POST("/question-banks/:bankId/questions", writeLimiter, questionBankHandler.CreateQuestion)
-	authWrite.PUT("/questions/:questionId", writeLimiter, questionBankHandler.UpdateQuestion)
-	authWrite.DELETE("/questions/:questionId", writeLimiter, questionBankHandler.DeleteQuestion)
+	teacherAdminRead.GET("/question-banks", sensitiveReadLimiter, questionBankHandler.ListBanks)
+	teacherAdminWrite.POST("/question-banks", writeLimiter, questionBankHandler.CreateBank)
+	teacherAdminRead.GET("/question-banks/:bankId/questions", sensitiveReadLimiter, questionBankHandler.ListQuestions)
+	teacherAdminWrite.POST("/question-banks/:bankId/questions", writeLimiter, questionBankHandler.CreateQuestion)
+	teacherAdminWrite.PUT("/questions/:questionId", writeLimiter, questionBankHandler.UpdateQuestion)
+	teacherAdminWrite.DELETE("/questions/:questionId", writeLimiter, questionBankHandler.DeleteQuestion)
 
 	quizHandler := quiz.NewQuizHandler(quizuc.NewUseCase(
 		postgresquiz.NewQuizRepository(postgresDB),
@@ -242,15 +245,15 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	))
 
 	authRead.GET("/quizzes", sensitiveReadLimiter, quizHandler.ListQuizzes)
-	authWrite.POST("/quizzes", writeLimiter, quizHandler.CreateQuiz)
-	authWrite.PUT("/quizzes/:quizId", writeLimiter, quizHandler.UpdateQuiz)
+	teacherAdminWrite.POST("/quizzes", writeLimiter, quizHandler.CreateQuiz)
+	teacherAdminWrite.PUT("/quizzes/:quizId", writeLimiter, quizHandler.UpdateQuiz)
 	authRead.GET("/quizzes/:quizId", sensitiveReadLimiter, quizHandler.GetQuiz)
-	authWrite.POST("/quizzes/:quizId/attempts", writeLimiter, quizHandler.StartAttempt)
+	studentWrite.POST("/quizzes/:quizId/attempts", writeLimiter, quizHandler.StartAttempt)
 	authRead.GET("/quiz-attempts", sensitiveReadLimiter, quizHandler.ListAttempts)
 	authRead.GET("/quiz-attempts/:attemptId", sensitiveReadLimiter, quizHandler.GetAttempt)
-	authWrite.PATCH("/quiz-attempts/:attemptId/answers/:questionId", writeLimiter, quizHandler.SaveAnswer)
-	authWrite.POST("/quiz-attempts/:attemptId/submit", writeLimiter, quizHandler.SubmitAttempt)
-	authWrite.PUT("/quiz-attempts/:attemptId/answers/:answerId/grade", writeLimiter, quizHandler.GradeAnswer)
+	studentWrite.PATCH("/quiz-attempts/:attemptId/answers/:questionId", writeLimiter, quizHandler.SaveAnswer)
+	studentWrite.POST("/quiz-attempts/:attemptId/submit", writeLimiter, quizHandler.SubmitAttempt)
+	teacherAdminWrite.PUT("/quiz-attempts/:attemptId/answers/:answerId/grade", writeLimiter, quizHandler.GradeAnswer)
 
 	notificationHandler := notification.NewNotificationHandler(notificationuc.NewUseCase(
 		postgresaudit.NewNotificationRepository(postgresDB),
@@ -258,7 +261,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	))
 
 	authRead.GET("/notifications", masterReadLimiter, notificationHandler.List)
-	authWrite.POST("/notifications", writeLimiter, notificationHandler.Create)
+	authWrite.POST("/notifications", authMiddleware.RequireRole(), writeLimiter, notificationHandler.Create)
 	authWrite.POST("/notifications/:notificationId/read", writeLimiter, notificationHandler.MarkRead)
 
 	fingerprintHandler := fingerprint.NewFingerprintHandler(fingerprintuc.NewUseCase(
@@ -268,10 +271,10 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 	v1.POST("/fingerprint/identify", fingerprintHandler.Identify)
-	v1.POST("/fingerprint/enroll", fingerprintHandler.Enroll)
-	v1.POST("/fingerprint/enroll/raw", fingerprintHandler.EnrollRaw)
-	v1.GET("/fingerprint/latest", fingerprintHandler.Latest)
-	v1.GET("/fingerprint/stream", fingerprintHandler.Stream)
+	authWrite.POST("/fingerprint/enroll", authMiddleware.RequireRole(), fingerprintHandler.Enroll)
+	authWrite.POST("/fingerprint/enroll/raw", authMiddleware.RequireRole(), fingerprintHandler.EnrollRaw)
+	authRead.GET("/fingerprint/latest", authMiddleware.RequireRole(), fingerprintHandler.Latest)
+	authRead.GET("/fingerprint/stream", authMiddleware.RequireRole(), fingerprintHandler.Stream)
 
 	return router
 }
