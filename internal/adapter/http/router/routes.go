@@ -103,9 +103,9 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	adminWrite.POST("/devices", writeLimiter, adminHandler.CreateDevice)
 	adminWrite.PUT("/devices/:deviceId", writeLimiter, adminHandler.UpdateDevice)
 
-	adminRead.GET("/users", sensitiveReadLimiter, adminHandler.ListUsers)
+	teacherAdminRead.GET("/users", sensitiveReadLimiter, adminHandler.ListUsers)
 	adminWrite.POST("/users", writeLimiter, adminHandler.CreateUser)
-	adminRead.GET("/users/:userId", sensitiveReadLimiter, adminHandler.GetUser)
+	teacherAdminRead.GET("/users/:userId", sensitiveReadLimiter, adminHandler.GetUser)
 	adminWrite.PUT("/users/:userId", writeLimiter, adminHandler.UpdateUser)
 
 	academicHandler := academic.NewAcademicHandler(academicuc.NewUseCase(
@@ -175,7 +175,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	))
 
 	authRead.GET("/students/:studentId/aptitude-results", authMiddleware.RequireRole("siswa", "guru_wali", "guru_bk", "admin"), sensitiveReadLimiter, aptitudeHandler.ListAptitudeResults)
-	studentWrite.POST("/students/:studentId/target-majors", writeLimiter, aptitudeHandler.CreateTargetMajor)
+	authWrite.POST("/students/:studentId/target-majors", authMiddleware.RequireRole("siswa", "admin"), writeLimiter, aptitudeHandler.CreateTargetMajor)
 	authRead.GET("/passing-grades", masterReadLimiter, aptitudeHandler.ListPassingGrades)
 	authRead.GET("/passing-grades/:passingGradeId", masterReadLimiter, aptitudeHandler.GetPassingGrade)
 
@@ -199,7 +199,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 
 	authRead.GET("/reports/attendance", sensitiveReadLimiter, reportHandler.Attendance)
 	teacherAdminRead.GET("/reports/grades", sensitiveReadLimiter, reportHandler.Grades)
-	teacherAdminRead.GET("/students/:studentId/report-card", sensitiveReadLimiter, reportHandler.ReportCard)
+	authRead.GET("/students/:studentId/report-card", sensitiveReadLimiter, reportHandler.ReportCard)
 
 	assignmentHandler := assignment.NewAssignmentHandler(assignmentuc.NewUseCase(
 		postgresassignment.NewAssignmentRepository(postgresDB),
@@ -271,10 +271,10 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		logger,
 	))
 	v1.POST("/fingerprint/identify", fingerprintHandler.Identify)
-	authWrite.POST("/fingerprint/enroll", authMiddleware.RequireRole(), fingerprintHandler.Enroll)
-	authWrite.POST("/fingerprint/enroll/raw", authMiddleware.RequireRole(), fingerprintHandler.EnrollRaw)
-	authRead.GET("/fingerprint/latest", authMiddleware.RequireRole(), fingerprintHandler.Latest)
-	authRead.GET("/fingerprint/stream", authMiddleware.RequireRole(), fingerprintHandler.Stream)
+	adminWrite.POST("/fingerprint/enroll", fingerprintHandler.Enroll)
+	adminWrite.POST("/fingerprint/enroll/raw", fingerprintHandler.EnrollRaw)
+	adminRead.GET("/fingerprint/latest", fingerprintHandler.Latest)
+	adminRead.GET("/fingerprint/stream", fingerprintHandler.Stream)
 
 	return router
 }

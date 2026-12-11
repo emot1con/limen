@@ -50,14 +50,14 @@ Singkatan kolom: **Sis** = `siswa`, **GM** = `guru_mapel`, **GW** = `guru_wali`,
 
 | Method | Path | Sis | GM | GW | BK | Adm | Catatan |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GET | `/settings/school` | ❔ | ❔ | ❔ | ❔ | ✅ | Belum dipakai frontend |
+| GET | `/settings/school` | ❌ | ❌ | ❌ | ❌ | ✅ | Belum dipakai frontend |
 | PUT | `/settings/school` | ❌ | ❌ | ❌ | ❌ | ✅ | Jam masuk dan toleransi terlambat |
 | GET | `/devices` | ❌ | ❌ | ❌ | ❌ | ✅ | Belum dipakai frontend |
 | POST | `/devices` | ❌ | ❌ | ❌ | ❌ | ✅ | Mengembalikan `deviceKey` |
 | PUT | `/devices/:deviceId` | ❌ | ❌ | ❌ | ❌ | ✅ | |
-| GET | `/users` | ❌ | ❔ | ❔ | ❔ | ✅ | F: dipakai halaman Akun Siswa dan Akun Guru (admin) |
+| GET | `/users` | ❌ | 🔒 | 🔒 | 🔒 | ✅ | F: dipakai halaman Akun Siswa dan Akun Guru (admin); Dipakai guru untuk melihat siswa sesuai kebutuhannya (terbatas pada kelas/mata pelajaran yang ia pegang. Atau siswa di kelas yang ia pegang sebagai wali kelas) |
 | POST | `/users` | ❌ | ❌ | ❌ | ❌ | ✅ | C: "Admin membuat pengguna baru". Nomor telepon wajib untuk siswa dan guru |
-| GET | `/users/:userId` | ❌ | ❔ | ❔ | ❔ | ✅ | |
+| GET | `/users/:userId` | ❌ | 🔒 | 🔒 | 🔒 | ✅ | |
 | PUT | `/users/:userId` | ❌ | ❌ | ❌ | ❌ | ✅ | Nama, status, roles. Perubahan `roles` hanya admin |
 
 ## 3. Akademik
@@ -94,7 +94,7 @@ Singkatan kolom: **Sis** = `siswa`, **GM** = `guru_mapel`, **GW** = `guru_wali`,
 | PUT | `/assignments/:assignmentId/submissions/:studentUserId` | ❌ | ✅ | ✅ | ✅ | ✅ | Guru menilai pengumpulan |
 | GET | `/reports/attendance` | 🔒 | ✅ | ✅ | ✅ | ✅ | B: siswa dengan `?studentUserId=` miliknya |
 | GET | `/reports/grades` | ❌ | ✅ | ✅ | ✅ | ✅ | Rekap kelas dan mapel |
-| GET | `/students/:studentId/report-card` | ❔ | ✅ | ✅ | ✅ | ✅ | F: dipakai halaman Penilaian guru. Akses siswa ke rapor sendiri belum diputuskan |
+| GET | `/students/:studentId/report-card` | ✅ | ✅ | ✅ | ✅ | ✅ | F: dipakai halaman Penilaian guru. Akses siswa ke rapor sendiri belum diputuskan |
 
 Belum ada di collection (B): siswa mengumpulkan tugas dan membaca status pengumpulannya sendiri.
 
@@ -114,7 +114,7 @@ Latihan soal dan ujian memakai endpoint quiz yang sama, dibedakan oleh `examType
 | POST | `/quizzes` | ❌ | ✅ | ✅ | ✅ | ✅ | C: "Guru merakit kuis" |
 | PUT | `/quizzes/:quizId` | ❌ | ✅ | ✅ | ✅ | ✅ | |
 | GET | `/quizzes/:quizId` | ✅ | ✅ | ✅ | ✅ | ✅ | Dipanggil siswa sebelum attempt. Soal sebaiknya disembunyikan sebelum mulai (B) |
-| POST | `/quizzes/:quizId/attempts` | ✅ | ❔ | ❔ | ❔ | ❔ | C: "Siswa memulai pengerjaan". Role lain tidak punya alasan memanggil |
+| POST | `/quizzes/:quizId/attempts` | ✅ | ❌ | ❌ | ❌ | ❌ | C: "Siswa memulai pengerjaan". Role lain tidak punya alasan memanggil |
 | GET | `/quiz-attempts` | 🔒 | ✅ | ✅ | ✅ | ✅ | Siswa memakai `?studentUserId=` miliknya (B) |
 | GET | `/quiz-attempts/:attemptId` | 🔒 | ✅ | ✅ | ✅ | ✅ | Siswa hanya attempt miliknya (B) |
 | PATCH | `/quiz-attempts/:attemptId/answers/:questionId` | 🔒 | ❌ | ❌ | ❌ | ❌ | Simpan jawaban sementara, hanya pemilik attempt |
@@ -129,14 +129,14 @@ Belum dipakai frontend (menu Wali Kelas dan BK masih placeholder).
 
 | Method | Path | Sis | GM | GW | BK | Adm | Catatan |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GET | `/students/:studentId/aptitude-results` | 🔒 | ❔ | ✅ | ✅ | ✅ | |
-| POST | `/students/:studentId/target-majors` | 🔒 | ❌ | ❌ | ❌ | ❔ | C: "Siswa menetapkan program studi/universitas target" |
+| GET | `/students/:studentId/aptitude-results` | 🔒 | ❌ | ✅ | ✅ | ✅ | |
+| POST | `/students/:studentId/target-majors` | 🔒 | ❌ | ❌ | ❌ | ✅ | C: "Siswa menetapkan program studi/universitas target" |
 | GET | `/passing-grades` | ✅ | ✅ | ✅ | ✅ | ✅ | Data referensi |
 | GET | `/passing-grades/:passingGradeId` | ✅ | ✅ | ✅ | ✅ | ✅ | |
-| GET | `/counseling-notes` | ❔ | ❌ | ✅ | ✅ | ✅ | Data sensitif. Akses siswa ke catatan sendiri belum diputuskan |
-| POST | `/counseling-notes` | ❌ | ❌ | ✅ | ✅ | ❔ | C: "Guru BK / Wali kelas" |
-| PUT | `/counseling-notes/:noteId` | ❌ | ❌ | ✅ | ✅ | ❔ | Idealnya hanya pembuat catatan |
-| POST | `/counseling-notes/:noteId/followups` | ❌ | ❌ | ✅ | ✅ | ❔ | |
+| GET | `/counseling-notes` | ❌ | ❌ | ✅ | ✅ | ✅ | Data sensitif. Akses siswa ke catatan sendiri belum diputuskan |
+| POST | `/counseling-notes` | ❌ | ❌ | ✅ | ✅ | ❌ | C: "Guru BK / Wali kelas" |
+| PUT | `/counseling-notes/:noteId` | ❌ | ❌ | ✅ | ✅ | ❌ | Idealnya hanya pembuat catatan |
+| POST | `/counseling-notes/:noteId/followups` | ❌ | ❌ | ✅ | ✅ | ❌ | |
 
 ## 7. Notifikasi dan biometrik
 
@@ -146,12 +146,12 @@ Belum dipakai frontend, kecuali penanganan SSE di `src/lib/api.ts`.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET | `/notifications` | 🔒 | 🔒 | 🔒 | 🔒 | 🔒 | C: milik pengguna login |
 | POST | `/notifications/:notificationId/read` | 🔒 | 🔒 | 🔒 | 🔒 | 🔒 | Hanya pemilik notifikasi |
-| POST | `/notifications` | ❔ | ❔ | ❔ | ❔ | ❔ | Pengirim belum ditentukan |
-| POST | `/fingerprint/identify` | ❔ | ❔ | ❔ | ❔ | ❔ | Dipakai mesin; kemungkinan autentikasi `deviceKey`, bukan role |
-| POST | `/fingerprint/enroll` | ❌ | ❌ | ❌ | ❌ | ❔ | Mendaftarkan template ke `externalUserId` (NIS/NIP) |
-| POST | `/fingerprint/enroll/raw` | ❌ | ❌ | ❌ | ❌ | ❔ | Versi binary |
-| GET | `/fingerprint/latest` | ❌ | ❔ | ❔ | ❔ | ❔ | Scan terakhir |
-| GET | `/fingerprint/stream` | ❌ | ❔ | ❔ | ❔ | ❔ | SSE realtime |
+| POST | `/notifications` | ❌ | ❌ | ❌ | ❌ | ❌ | Pengirimnya sistem |
+| POST | `/fingerprint/identify` | ❌ | ❌ | ❌ | ❌ | ❌ | Dipakai mesin; kemungkinan autentikasi `deviceKey`, bukan role |
+| POST | `/fingerprint/enroll` | ❌ | ❌ | ❌ | ❌ | ✅ | Mendaftarkan template ke `externalUserId` (NIS/NIP) |
+| POST | `/fingerprint/enroll/raw` | ❌ | ❌ | ❌ | ❌ | ✅ | Versi binary |
+| GET | `/fingerprint/latest` | ❌ | ❌ | ❌ | ❌ | ✅ | Scan terakhir |
+| GET | `/fingerprint/stream` | ❌ | ❌ | ❌ | ❌ | ✅ | SSE realtime |
 
 ## Ringkasan per role
 
