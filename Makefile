@@ -1,4 +1,4 @@
-.PHONY: help build up down restart logs ps clean migrate-up migrate-down migrate-create db-backup db-restore redis-backup redis-restore swag-up swag-down seed
+.PHONY: help build up down restart logs ps clean migrate-up migrate-down migrate-create db-backup db-restore redis-backup redis-restore swag-up swag-down seed sync-migrations
 
 include .env
 export
@@ -21,6 +21,10 @@ TIMESTAMP := $(shell date +%Y%m%d_%H%M%S)
 MAX_RETRIES ?= 5
 RETRY_DELAY ?= 2
 
+SSH_KEY ?= ~/.ssh/taktix_vps
+DEPLOY_HOST ?= taktix@202.74.75.157
+DEPLOY_PATH ?= ~/limen
+
 help:
 	@echo "Available targets:"
 	@echo "  build          - Build docker images"
@@ -40,6 +44,7 @@ help:
 	@echo "  swag-up        - Start Swagger UI"
 	@echo "  swag-down      - Stop Swagger UI"
 	@echo "  seed           - Create demo users and quiz data (SEED_PASSWORD)"
+	@echo "  sync-migrations- Copy migrations/*.sql to remote server (SSH_KEY, DEPLOY_HOST, DEPLOY_PATH)"
 
 
 swag-up:
@@ -112,6 +117,11 @@ migrate-create:
 	@NUMBER=$$(printf "%06d" $$(ls migrations/*.up.sql 2>/dev/null | wc -l | xargs expr 1 +)); \
 	touch migrations/$${NUMBER}_$(NAME).up.sql migrations/$${NUMBER}_$(NAME).down.sql; \
 	echo "Created migrations/$${NUMBER}_$(NAME).{up,down}.sql"
+
+sync-migrations:
+	@echo "Syncing migrations to $(DEPLOY_HOST):$(DEPLOY_PATH)/migrations ..."
+	@scp -i $(SSH_KEY) migrations/*.sql $(DEPLOY_HOST):$(DEPLOY_PATH)/migrations/
+	@echo "Done. Run 'make migrate-up' on the server to apply."
 
 db-backup:
 	@mkdir -p $(BACKUP_DIR)
