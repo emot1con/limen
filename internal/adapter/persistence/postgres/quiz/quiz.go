@@ -14,6 +14,7 @@ import (
 type quizModel struct {
 	ID             string         `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
 	SubjectID      string         `gorm:"column:subject_id"`
+	ClassID        *string        `gorm:"column:class_id"`
 	OwnerID        string         `gorm:"column:owner_id"`
 	Title          string         `gorm:"column:title"`
 	Description    *string        `gorm:"column:description"`
@@ -43,6 +44,7 @@ func (r *QuizRepository) Create(ctx context.Context, quiz quizdomain.Quiz) (stri
 	model := quizModel{
 		ID:             quiz.ID,
 		SubjectID:      quiz.SubjectID,
+		ClassID:        quiz.ClassID,
 		OwnerID:        quiz.OwnerID,
 		Title:          quiz.Title,
 		Description:    quiz.Description,
@@ -86,6 +88,7 @@ func (r *QuizRepository) ListByOwnerID(ctx context.Context, ownerID string) ([]q
 func (r *QuizRepository) Update(ctx context.Context, quiz quizdomain.Quiz) error {
 	result := r.db.WithContext(ctx).Model(&quizModel{}).Where("id = ?", quiz.ID).Updates(map[string]interface{}{
 		"subject_id":       quiz.SubjectID,
+		"class_id":         quiz.ClassID,
 		"owner_id":         quiz.OwnerID,
 		"title":            quiz.Title,
 		"description":      quiz.Description,
@@ -119,6 +122,7 @@ func (r *QuizRepository) toDomain(model quizModel) quizdomain.Quiz {
 	return quizdomain.Quiz{
 		ID:             model.ID,
 		SubjectID:      model.SubjectID,
+		ClassID:        model.ClassID,
 		OwnerID:        model.OwnerID,
 		Title:          model.Title,
 		Description:    model.Description,

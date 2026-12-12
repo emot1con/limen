@@ -70,6 +70,7 @@ type Question struct {
 type Quiz struct {
 	ID             string
 	SubjectID      string
+	ClassID        *string
 	OwnerID        string
 	Title          string
 	Description    *string
@@ -127,6 +128,7 @@ type QuizSummary struct {
 	ID             string
 	Title          string
 	SubjectID      string
+	ClassID        *string
 	Description    *string
 	ExamType       QuizExamType
 	RemedialQuizID *string
@@ -155,6 +157,7 @@ type QuestionOption struct {
 type QuizDetail struct {
 	ID             string
 	Title          string
+	ClassID        *string
 	ExamType       QuizExamType
 	RemedialQuizID *string
 	StartTime      *time.Time

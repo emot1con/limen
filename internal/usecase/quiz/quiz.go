@@ -56,6 +56,7 @@ func NewUseCase(
 
 type CreateQuizInput struct {
 	SubjectID      string
+	ClassID        *string
 	OwnerID        string
 	Title          string
 	Description    *string
@@ -69,6 +70,7 @@ type CreateQuizInput struct {
 
 type UpdateQuizInput struct {
 	SubjectID      string
+	ClassID        *string
 	Title          string
 	Description    *string
 	ExamType       quizdomain.QuizExamType
@@ -120,6 +122,7 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 	}
 	id, err := uc.quizzes.Create(ctx, quizdomain.Quiz{
 		SubjectID:      input.SubjectID,
+		ClassID:        input.ClassID,
 		OwnerID:        input.OwnerID,
 		Title:          strings.TrimSpace(input.Title),
 		Description:    input.Description,
@@ -175,6 +178,7 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 		return quizdomain.QuizDetail{}, err
 	}
 	quiz.SubjectID = input.SubjectID
+	quiz.ClassID = input.ClassID
 	quiz.Title = strings.TrimSpace(input.Title)
 	quiz.Description = input.Description
 	quiz.ExamType = input.ExamType

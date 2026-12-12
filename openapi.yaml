@@ -2345,6 +2345,7 @@ components:
       required: [subjectId, title, examType, questionIds]
       properties:
         subjectId: { type: string, format: uuid }
+        classId: { type: string, format: uuid, nullable: true }
         title: { type: string }
         examType: { $ref: '#/components/schemas/QuizExamType' }
         description: { type: string, nullable: true }
@@ -2361,6 +2362,7 @@ components:
         id: { type: string, format: uuid }
         title: { type: string }
         subjectId: { type: string, format: uuid }
+        classId: { type: string, format: uuid, nullable: true }
         description: { type: string, nullable: true }
         examType: { $ref: '#/components/schemas/QuizExamType' }
         remedialQuizId: { type: string, format: uuid, nullable: true }
@@ -2383,6 +2385,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
+        classId: { type: string, format: uuid, nullable: true }
         examType: { $ref: '#/components/schemas/QuizExamType' }
         startTime: { type: string, format: date-time, nullable: true }
         endTime: { type: string, format: date-time, nullable: true }

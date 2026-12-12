@@ -25,6 +25,7 @@ func NewQuizHandler(quiz *quizuc.UseCase) *QuizHandler {
 func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 	var req struct {
 		SubjectID      string   `json:"subjectId"`
+		ClassID        *string  `json:"classId"`
 		Title          string   `json:"title"`
 		Description    *string  `json:"description"`
 		ExamType       string   `json:"examType"`
@@ -64,6 +65,9 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
+	if req.ClassID != nil && !common.ValidUUID(*req.ClassID) {
+		fields = append(fields, response.FieldError{Field: "classId", Message: "must be a UUID"})
+	}
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
@@ -78,6 +82,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 	}
 	detail, err := h.quiz.CreateQuiz(c.Request.Context(), quizuc.CreateQuizInput{
 		SubjectID:      req.SubjectID,
+		ClassID:        req.ClassID,
 		OwnerID:        ownerID,
 		Title:          req.Title,
 		Description:    req.Description,
@@ -115,6 +120,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 	}
 	var req struct {
 		SubjectID      string   `json:"subjectId"`
+		ClassID        *string  `json:"classId"`
 		Title          string   `json:"title"`
 		Description    *string  `json:"description"`
 		ExamType       string   `json:"examType"`
@@ -154,6 +160,9 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
+	if req.ClassID != nil && !common.ValidUUID(*req.ClassID) {
+		fields = append(fields, response.FieldError{Field: "classId", Message: "must be a UUID"})
+	}
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
@@ -163,6 +172,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 	}
 	detail, err := h.quiz.UpdateQuiz(c.Request.Context(), quizID, quizuc.UpdateQuizInput{
 		SubjectID:      req.SubjectID,
+		ClassID:        req.ClassID,
 		Title:          req.Title,
 		Description:    req.Description,
 		ExamType:       examType,
@@ -413,7 +423,7 @@ func validAttemptStatus(status quizdomain.QuizAttemptStatus) bool {
 }
 
 func quizSummaryJSON(item quizdomain.QuizSummary) gin.H {
-	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID}
 }
 
 func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
@@ -431,7 +441,7 @@ func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
 			"options":        options,
 		}
 	}
-	return gin.H{"id": item.ID, "title": item.Title, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "startTime": item.StartTime, "endTime": item.EndTime, "questions": questions}
+	return gin.H{"id": item.ID, "title": item.Title, "classId": item.ClassID, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "startTime": item.StartTime, "endTime": item.EndTime, "questions": questions}
 }
 
 func attemptJSON(item quizdomain.Attempt) gin.H {
