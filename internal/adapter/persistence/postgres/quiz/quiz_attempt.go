@@ -89,6 +89,15 @@ func (r *QuizAttemptRepository) ListByQuizAndStudent(ctx context.Context, quizID
 	return attempts, nil
 }
 
+func (r *QuizAttemptRepository) ExistsByQuizID(ctx context.Context, quizID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&quizAttemptModel{}).Where("quiz_id = ?", quizID).Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func (r *QuizAttemptRepository) Update(ctx context.Context, attempt quizdomain.QuizAttempt) error {
 	result := r.db.WithContext(ctx).Model(&quizAttemptModel{}).Where("id = ?", attempt.ID).Updates(map[string]interface{}{
 		"quiz_id":         attempt.QuizID,

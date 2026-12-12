@@ -227,6 +227,9 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 
 	teacherAdminRead.GET("/question-banks", sensitiveReadLimiter, questionBankHandler.ListBanks)
 	teacherAdminWrite.POST("/question-banks", writeLimiter, questionBankHandler.CreateBank)
+	teacherAdminRead.GET("/question-banks/:bankId", sensitiveReadLimiter, questionBankHandler.GetBank)
+	teacherAdminWrite.PUT("/question-banks/:bankId", writeLimiter, questionBankHandler.UpdateBank)
+	teacherAdminWrite.DELETE("/question-banks/:bankId", writeLimiter, questionBankHandler.DeleteBank)
 	teacherAdminRead.GET("/question-banks/:bankId/questions", sensitiveReadLimiter, questionBankHandler.ListQuestions)
 	teacherAdminWrite.POST("/question-banks/:bankId/questions", writeLimiter, questionBankHandler.CreateQuestion)
 	teacherAdminWrite.PUT("/questions/:questionId", writeLimiter, questionBankHandler.UpdateQuestion)
@@ -239,6 +242,9 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		postgresquiz.NewQuizAttemptRepository(postgresDB),
 		postgresquiz.NewQuizAnswerRepository(postgresDB),
 		postgresquiz.NewQueryRepository(postgresDB),
+		postgresquiz.NewQuestionBankRepository(postgresDB),
+		postgresacademic.NewStudentRepository(postgresDB),
+		postgresacademic.NewTeachingAssignmentRepository(postgresDB),
 		postgresacademic.NewSubjectRepository(postgresDB),
 		cacheClient,
 		cfg.CacheTTLQuiz,
@@ -248,6 +254,8 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	authRead.GET("/quizzes", sensitiveReadLimiter, quizHandler.ListQuizzes)
 	teacherAdminWrite.POST("/quizzes", writeLimiter, quizHandler.CreateQuiz)
 	teacherAdminWrite.PUT("/quizzes/:quizId", writeLimiter, quizHandler.UpdateQuiz)
+	teacherAdminWrite.DELETE("/quizzes/:quizId", writeLimiter, quizHandler.DeleteQuiz)
+	teacherAdminWrite.POST("/quizzes/:quizId/release-scores", writeLimiter, quizHandler.ReleaseScores)
 	authRead.GET("/quizzes/:quizId", sensitiveReadLimiter, quizHandler.GetQuiz)
 	studentWrite.POST("/quizzes/:quizId/attempts", writeLimiter, quizHandler.StartAttempt)
 	authRead.GET("/quiz-attempts", sensitiveReadLimiter, quizHandler.ListAttempts)
@@ -255,6 +263,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	studentWrite.PATCH("/quiz-attempts/:attemptId/answers/:questionId", writeLimiter, quizHandler.SaveAnswer)
 	studentWrite.POST("/quiz-attempts/:attemptId/submit", writeLimiter, quizHandler.SubmitAttempt)
 	teacherAdminWrite.PUT("/quiz-attempts/:attemptId/answers/:answerId/grade", writeLimiter, quizHandler.GradeAnswer)
+	adminWrite.POST("/quiz-attempts/:attemptId/regrade", writeLimiter, quizHandler.RegradeAttempt)
 
 	notificationHandler := notification.NewNotificationHandler(notificationuc.NewUseCase(
 		postgresaudit.NewNotificationRepository(postgresDB),

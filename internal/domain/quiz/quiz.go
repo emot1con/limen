@@ -61,6 +61,7 @@ type Question struct {
 	BankID    string
 	Type      QuestionType
 	Body      string
+	Points    float64
 	Options   json.RawMessage
 	AnswerKey json.RawMessage
 	CreatedAt time.Time
@@ -68,19 +69,20 @@ type Question struct {
 }
 
 type Quiz struct {
-	ID             string
-	SubjectID      string
-	ClassID        *string
-	OwnerID        string
-	Title          string
-	Description    *string
-	ExamType       QuizExamType
-	RemedialQuizID *string
-	PublishedAt    *time.Time
-	StartTime      *time.Time
-	EndTime        *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID              string
+	SubjectID       string
+	ClassID         *string
+	OwnerID         string
+	Title           string
+	Description     *string
+	ExamType        QuizExamType
+	RemedialQuizID  *string
+	PublishedAt     *time.Time
+	StartTime       *time.Time
+	EndTime         *time.Time
+	ScoreReleasedAt *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 type QuizQuestion struct {
@@ -143,6 +145,7 @@ type QuizFilter struct {
 
 type QuizQuestionDetail struct {
 	ID             int
+	BankQuestionID string
 	QuestionNumber int
 	Type           QuestionType
 	Question       string
@@ -150,18 +153,22 @@ type QuizQuestionDetail struct {
 }
 
 type QuestionOption struct {
-	ID    int
+	ID    string
 	Label string
 }
 
 type QuizDetail struct {
 	ID             string
 	Title          string
+	SubjectID      string
 	ClassID        *string
+	Description    *string
 	ExamType       QuizExamType
 	RemedialQuizID *string
+	PublishedAt    *time.Time
 	StartTime      *time.Time
 	EndTime        *time.Time
+	QuestionCount  int
 	Questions      []QuizQuestionDetail
 }
 
@@ -172,20 +179,29 @@ type AttemptFilter struct {
 }
 
 type Attempt struct {
-	AttemptID   string
-	QuizID      string
-	QuizTitle   string
-	StartedAt   time.Time
-	SubmittedAt *time.Time
-	Status      QuizAttemptStatus
-	Score       *float64
+	AttemptID     string
+	QuizID        string
+	QuizTitle     string
+	StudentUserID string
+	StudentName   string
+	StartedAt     time.Time
+	SubmittedAt   *time.Time
+	Status        QuizAttemptStatus
+	Score         *float64
 }
 
 type AttemptAnswer struct {
-	AnswerID   string
-	QuestionID int
-	UserAnswer json.RawMessage
-	IsCorrect  *bool
+	AnswerID       string
+	QuestionID     int
+	QuestionNumber int
+	Type           QuestionType
+	UserAnswer     json.RawMessage
+	IsCorrect      *bool
+	Score          *float64
+	Feedback       *string
+	GradedBy       *string
+	GradedAt       *time.Time
+	AnswerKey      json.RawMessage
 }
 
 type AttemptResult struct {
@@ -203,6 +219,7 @@ type QueryRepository interface {
 type QuestionBankRepository interface {
 	Create(context.Context, QuestionBank) (string, error)
 	FindByID(context.Context, string) (QuestionBank, error)
+	FindDetailByID(context.Context, string) (QuestionBankDetail, error)
 	List(context.Context, QuestionBankFilter, int, int) ([]QuestionBankDetail, int64, error)
 	Update(context.Context, QuestionBank) error
 	Delete(context.Context, string) error
@@ -215,6 +232,7 @@ type QuestionRepository interface {
 	ListByIDs(context.Context, []string) ([]Question, error)
 	ListByIDsIncludingDeleted(context.Context, []string) ([]Question, error)
 	List(context.Context, string, int, int) ([]Question, int64, error)
+	IsUsedByQuizWithAttempts(context.Context, string) (bool, error)
 	Update(context.Context, Question) error
 	Delete(context.Context, string) error
 }
@@ -241,6 +259,7 @@ type QuizAttemptRepository interface {
 	FindByID(context.Context, string) (QuizAttempt, error)
 	FindActive(context.Context, string, string) (QuizAttempt, error)
 	ListByQuizAndStudent(context.Context, string, string) ([]QuizAttempt, error)
+	ExistsByQuizID(context.Context, string) (bool, error)
 	Update(context.Context, QuizAttempt) error
 }
 

@@ -1,9 +1,9 @@
 package quiz
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
-	"strconv"
 	"time"
 
 	domain "limen/internal/domain"
@@ -64,13 +64,16 @@ func (r *QueryRepository) GetQuizDetail(ctx context.Context, quizID string) (qui
 	var quiz struct {
 		ID             string
 		Title          string
+		SubjectID      string
 		ClassID        *string
+		Description    *string
 		ExamType       string
 		RemedialQuizID *string
+		PublishedAt    *time.Time
 		StartTime      *time.Time
 		EndTime        *time.Time
 	}
-	err := r.db.WithContext(ctx).Table("quizzes q").Select("q.id, q.title, q.class_id, q.exam_type, q.remedial_quiz_id, q.start_time, q.end_time").Where("q.id = ? AND q.deleted_at IS NULL", quizID).Scan(&quiz).Error
+	err := r.db.WithContext(ctx).Table("quizzes q").Select("q.id, q.title, q.subject_id, q.class_id, q.description, q.exam_type, q.remedial_quiz_id, q.published_at, q.start_time, q.end_time").Where("q.id = ? AND q.deleted_at IS NULL", quizID).Scan(&quiz).Error
 	if err != nil {
 		return quizdomain.QuizDetail{}, err
 	}
@@ -78,13 +81,14 @@ func (r *QueryRepository) GetQuizDetail(ctx context.Context, quizID string) (qui
 		return quizdomain.QuizDetail{}, domain.ErrNotFound
 	}
 	var rows []struct {
+		QuestionID     string
 		QuestionNumber int
 		Type           string
 		Body           string
 		Options        []byte
 	}
 	err = r.db.WithContext(ctx).Table("quiz_questions qq").
-		Select("qq.question_number, qu.type, qu.body, qu.options").
+		Select("qq.question_id, qq.question_number, qu.type, qu.body, qu.options").
 		Joins("JOIN questions qu ON qu.id = qq.question_id").
 		Where("qq.quiz_id = ?", quizID).
 		Order("qq.question_number").
@@ -96,18 +100,20 @@ func (r *QueryRepository) GetQuizDetail(ctx context.Context, quizID string) (qui
 	for i, v := range rows {
 		questions[i] = quizdomain.QuizQuestionDetail{
 			ID:             v.QuestionNumber,
+			BankQuestionID: v.QuestionID,
 			QuestionNumber: v.QuestionNumber,
 			Type:           quizdomain.QuestionType(v.Type),
 			Question:       v.Body,
 			Options:        decodeOptions(v.Options),
 		}
 	}
-	return quizdomain.QuizDetail{ID: quiz.ID, Title: quiz.Title, ClassID: quiz.ClassID, ExamType: quizdomain.QuizExamType(quiz.ExamType), RemedialQuizID: quiz.RemedialQuizID, StartTime: quiz.StartTime, EndTime: quiz.EndTime, Questions: questions}, nil
+	return quizdomain.QuizDetail{ID: quiz.ID, Title: quiz.Title, SubjectID: quiz.SubjectID, ClassID: quiz.ClassID, Description: quiz.Description, ExamType: quizdomain.QuizExamType(quiz.ExamType), RemedialQuizID: quiz.RemedialQuizID, PublishedAt: quiz.PublishedAt, StartTime: quiz.StartTime, EndTime: quiz.EndTime, QuestionCount: len(questions), Questions: questions}, nil
 }
 
 func (r *QueryRepository) ListAttempts(ctx context.Context, filter quizdomain.AttemptFilter, limit, offset int) ([]quizdomain.Attempt, int64, error) {
 	query := r.db.WithContext(ctx).Table("quiz_attempts a").
 		Joins("JOIN quizzes q ON q.id = a.quiz_id").
+		Joins("JOIN users u ON u.id = a.student_user_id").
 		Where("a.deleted_at IS NULL")
 	if filter.QuizID != "" {
 		query = query.Where("a.quiz_id = ?", filter.QuizID)
@@ -123,28 +129,32 @@ func (r *QueryRepository) ListAttempts(ctx context.Context, filter quizdomain.At
 		return nil, 0, err
 	}
 	var rows []struct {
-		ID          string
-		QuizID      string
-		QuizTitle   string
-		StartedAt   time.Time
-		SubmittedAt *time.Time
-		Status      string
-		Score       *float64
+		ID            string
+		QuizID        string
+		QuizTitle     string
+		StudentUserID string
+		StudentName   string
+		StartedAt     time.Time
+		SubmittedAt   *time.Time
+		Status        string
+		Score         *float64
 	}
-	if err := query.Select("a.id, a.quiz_id, q.title AS quiz_title, a.started_at, a.submitted_at, a.status, a.score").
+	if err := query.Select("a.id, a.quiz_id, q.title AS quiz_title, a.student_user_id, u.full_name AS student_name, a.started_at, a.submitted_at, a.status, a.score").
 		Order("a.started_at DESC, a.id").Limit(limit).Offset(offset).Scan(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	out := make([]quizdomain.Attempt, len(rows))
 	for i, v := range rows {
 		out[i] = quizdomain.Attempt{
-			AttemptID:   v.ID,
-			QuizID:      v.QuizID,
-			QuizTitle:   v.QuizTitle,
-			StartedAt:   v.StartedAt,
-			SubmittedAt: v.SubmittedAt,
-			Status:      quizdomain.QuizAttemptStatus(v.Status),
-			Score:       v.Score,
+			AttemptID:     v.ID,
+			QuizID:        v.QuizID,
+			QuizTitle:     v.QuizTitle,
+			StudentUserID: v.StudentUserID,
+			StudentName:   v.StudentName,
+			StartedAt:     v.StartedAt,
+			SubmittedAt:   v.SubmittedAt,
+			Status:        quizdomain.QuizAttemptStatus(v.Status),
+			Score:         v.Score,
 		}
 	}
 	return out, total, nil
@@ -176,7 +186,7 @@ func decodeOptions(raw []byte) []quizdomain.QuestionOption {
 			if err := json.Unmarshal(choice, &label); err != nil || label == "" {
 				continue
 			}
-			out = append(out, quizdomain.QuestionOption{ID: i + 1, Label: label})
+			out = append(out, quizdomain.QuestionOption{ID: decodeOptionID(nil, i), Label: label})
 			continue
 		}
 		switch {
@@ -198,21 +208,21 @@ func decodeOptions(raw []byte) []quizdomain.QuestionOption {
 	return out
 }
 
-func decodeOptionID(raw json.RawMessage, index int) int {
-	if len(raw) == 0 {
-		return index + 1
-	}
-	var number int
-	if err := json.Unmarshal(raw, &number); err == nil {
-		return number
-	}
-	var text string
-	if err := json.Unmarshal(raw, &text); err == nil {
-		if parsed, err := strconv.Atoi(text); err == nil {
-			return parsed
+func decodeOptionID(raw json.RawMessage, index int) string {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err == nil {
+		switch item := value.(type) {
+		case json.Number:
+			return item.String()
+		case string:
+			if item != "" {
+				return item
+			}
 		}
 	}
-	return index + 1
+	return string(rune('A' + index))
 }
 
 var _ quizdomain.QueryRepository = (*QueryRepository)(nil)

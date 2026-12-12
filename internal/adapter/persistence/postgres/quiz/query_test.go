@@ -7,7 +7,7 @@ func TestDecodeOptions(t *testing.T) {
 		name string
 		raw  []byte
 		want []struct {
-			id    int
+			id    string
 			label string
 		}
 	}{
@@ -15,33 +15,33 @@ func TestDecodeOptions(t *testing.T) {
 			name: "wrapped choices",
 			raw:  []byte(`{"choices":[{"id":1,"label":"6 N"},{"id":2,"label":"8 N"}]}`),
 			want: []struct {
-				id    int
+				id    string
 				label string
-			}{{id: 1, label: "6 N"}, {id: 2, label: "8 N"}},
+			}{{id: "1", label: "6 N"}, {id: "2", label: "8 N"}},
 		},
 		{
 			name: "direct choice array",
 			raw:  []byte(`[{"id":"1","label":"6 N"},{"id":"2","label":"8 N"}]`),
 			want: []struct {
-				id    int
+				id    string
 				label string
-			}{{id: 1, label: "6 N"}, {id: 2, label: "8 N"}},
+			}{{id: "1", label: "6 N"}, {id: "2", label: "8 N"}},
 		},
 		{
 			name: "direct letter identifier array",
 			raw:  []byte(`[{"id":"A","label":"6 N"},{"id":"B","label":"8 N"},{"id":"C","label":"12 N"},{"id":"D","label":"20 N"}]`),
 			want: []struct {
-				id    int
+				id    string
 				label string
-			}{{id: 1, label: "6 N"}, {id: 2, label: "8 N"}, {id: 3, label: "12 N"}, {id: 4, label: "20 N"}},
+			}{{id: "A", label: "6 N"}, {id: "B", label: "8 N"}, {id: "C", label: "12 N"}, {id: "D", label: "20 N"}},
 		},
 		{
 			name: "direct label array",
 			raw:  []byte(`["6 N","8 N"]`),
 			want: []struct {
-				id    int
+				id    string
 				label string
-			}{{id: 1, label: "6 N"}, {id: 2, label: "8 N"}},
+			}{{id: "A", label: "6 N"}, {id: "B", label: "8 N"}},
 		},
 	}
 
@@ -53,7 +53,7 @@ func TestDecodeOptions(t *testing.T) {
 			}
 			for i, want := range tt.want {
 				if got[i].ID != want.id || got[i].Label != want.label {
-					t.Fatalf("option %d: expected id=%d label=%q, got id=%d label=%q", i, want.id, want.label, got[i].ID, got[i].Label)
+					t.Fatalf("option %d: expected id=%s label=%q, got id=%s label=%q", i, want.id, want.label, got[i].ID, got[i].Label)
 				}
 			}
 		})

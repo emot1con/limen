@@ -171,6 +171,18 @@ func GetUserID(c *gin.Context) (string, error) {
 	return id, nil
 }
 
+func GetUserRoles(c *gin.Context) ([]string, error) {
+	roles, exists := c.Get("user_roles")
+	if !exists {
+		return nil, errors.New("user_roles not found in context")
+	}
+	list, ok := roles.([]string)
+	if !ok {
+		return nil, errors.New("user_roles invalid type")
+	}
+	return list, nil
+}
+
 func GetSessionID(c *gin.Context) (string, error) {
 	sessionID, exists := c.Get("session_id")
 	if !exists {

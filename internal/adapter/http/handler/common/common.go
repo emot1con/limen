@@ -36,11 +36,15 @@ func PageQuery(c *gin.Context) (int, int, bool) {
 }
 
 func WriteMappedError(c *gin.Context, err error, duplicateField ...string) {
-	if !errors.Is(err, domain.ErrNotFound) && !errors.Is(err, domain.ErrAlreadyExists) && !errors.Is(err, domain.ErrInvalid) && !errors.Is(err, domain.ErrConflict) && !IsUniqueViolation(err) {
+	if !errors.Is(err, domain.ErrNotFound) && !errors.Is(err, domain.ErrAlreadyExists) && !errors.Is(err, domain.ErrInvalid) && !errors.Is(err, domain.ErrConflict) && !errors.Is(err, domain.ErrForbidden) && !isQuizStateError(err) && !IsUniqueViolation(err) {
 		response.TraceError(c, "handler.use_case", err)
 	}
 	if errors.Is(err, domain.ErrNotFound) {
 		response.WriteError(c, http.StatusNotFound, "NOT_FOUND", "resource not found")
+		return
+	}
+	if errors.Is(err, domain.ErrForbidden) {
+		response.WriteError(c, http.StatusForbidden, "FORBIDDEN", "insufficient permissions")
 		return
 	}
 	if errors.Is(err, domain.ErrAlreadyExists) || IsUniqueViolation(err) {
@@ -55,11 +59,37 @@ func WriteMappedError(c *gin.Context, err error, duplicateField ...string) {
 		response.WriteError(c, http.StatusConflict, "CONFLICT", "resource is in use")
 		return
 	}
+	if code, message, ok := quizStateError(err); ok {
+		response.WriteError(c, http.StatusConflict, code, message)
+		return
+	}
 	if errors.Is(err, domain.ErrInvalid) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed")
 		return
 	}
 	response.WriteError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
+}
+
+func isQuizStateError(err error) bool {
+	_, _, ok := quizStateError(err)
+	return ok
+}
+
+func quizStateError(err error) (string, string, bool) {
+	switch {
+	case errors.Is(err, domain.ErrQuizNotStarted):
+		return "QUIZ_NOT_STARTED", "quiz has not started", true
+	case errors.Is(err, domain.ErrQuizClosed):
+		return "QUIZ_CLOSED", "quiz is closed", true
+	case errors.Is(err, domain.ErrAttemptAlreadyExists):
+		return "ATTEMPT_ALREADY_EXISTS", "attempt already exists", true
+	case errors.Is(err, domain.ErrAttemptAlreadySubmitted):
+		return "ATTEMPT_ALREADY_SUBMITTED", "attempt already submitted", true
+	case errors.Is(err, domain.ErrQuizNotScheduled):
+		return "QUIZ_NOT_SCHEDULED", "quiz is not scheduled", true
+	default:
+		return "", "", false
+	}
 }
 
 func IsUniqueViolation(err error) bool {

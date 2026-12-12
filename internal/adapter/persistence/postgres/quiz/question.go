@@ -16,6 +16,7 @@ type questionModel struct {
 	BankID    string         `gorm:"column:bank_id"`
 	Type      string         `gorm:"column:type"`
 	Body      string         `gorm:"column:body"`
+	Points    float64        `gorm:"column:points"`
 	Options   []byte         `gorm:"column:options;type:jsonb"`
 	AnswerKey []byte         `gorm:"column:answer_key;type:jsonb"`
 	CreatedAt time.Time      `gorm:"column:created_at"`
@@ -41,6 +42,7 @@ func (r *QuestionRepository) Create(ctx context.Context, question quizdomain.Que
 		BankID:    question.BankID,
 		Type:      string(question.Type),
 		Body:      question.Body,
+		Points:    question.Points,
 		Options:   question.Options,
 		AnswerKey: question.AnswerKey,
 	}
@@ -124,6 +126,7 @@ func (r *QuestionRepository) Update(ctx context.Context, question quizdomain.Que
 		"bank_id":    question.BankID,
 		"type":       string(question.Type),
 		"body":       question.Body,
+		"points":     question.Points,
 		"options":    nullBytes(question.Options),
 		"answer_key": nullBytes(question.AnswerKey),
 	})
@@ -147,12 +150,25 @@ func (r *QuestionRepository) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
+func (r *QuestionRepository) IsUsedByQuizWithAttempts(ctx context.Context, questionID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Table("quiz_questions qq").
+		Joins("JOIN quiz_attempts a ON a.quiz_id = qq.quiz_id AND a.deleted_at IS NULL").
+		Where("qq.question_id = ?", questionID).
+		Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func (r *QuestionRepository) toDomain(model questionModel) quizdomain.Question {
 	return quizdomain.Question{
 		ID:        model.ID,
 		BankID:    model.BankID,
 		Type:      quizdomain.QuestionType(model.Type),
 		Body:      model.Body,
+		Points:    model.Points,
 		Options:   model.Options,
 		AnswerKey: model.AnswerKey,
 		CreatedAt: model.CreatedAt,

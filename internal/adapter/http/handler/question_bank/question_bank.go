@@ -160,10 +160,98 @@ func (h *QuestionBankHandler) DeleteQuestion(c *gin.Context) {
 	response.WriteNoContent(c)
 }
 
+func (h *QuestionBankHandler) GetBank(c *gin.Context) {
+	bankID := c.Param("bankId")
+	if !common.ValidUUID(bankID) {
+		common.UUIDError(c, "bankId")
+		return
+	}
+	item, err := h.questionbank.GetBank(c.Request.Context(), bankID)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, questionBankJSON(item))
+}
+
+func (h *QuestionBankHandler) UpdateBank(c *gin.Context) {
+	bankID := c.Param("bankId")
+	if !common.ValidUUID(bankID) {
+		common.UUIDError(c, "bankId")
+		return
+	}
+	var req struct {
+		Name      string `json:"name"`
+		SubjectID string `json:"subjectId"`
+		Scope     string `json:"scope"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ValidationBody(c)
+		return
+	}
+	var fields []response.FieldError
+	if strings.TrimSpace(req.Name) == "" {
+		fields = append(fields, response.FieldError{Field: "name", Message: "required"})
+	}
+	if !common.ValidUUID(req.SubjectID) {
+		fields = append(fields, response.FieldError{Field: "subjectId", Message: "must be a UUID"})
+	}
+	scope := quizdomain.QuestionBankScope(strings.TrimSpace(req.Scope))
+	if scope != quizdomain.QuestionBankScopePractice && scope != quizdomain.QuestionBankScopeExam {
+		fields = append(fields, response.FieldError{Field: "scope", Message: "must be latihan or ujian"})
+	}
+	if len(fields) > 0 {
+		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
+		return
+	}
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	item, err := h.questionbank.UpdateBank(c.Request.Context(), bankID, userID, roles, req.Name, req.SubjectID, scope)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, questionBankJSON(item))
+}
+
+func (h *QuestionBankHandler) DeleteBank(c *gin.Context) {
+	bankID := c.Param("bankId")
+	if !common.ValidUUID(bankID) {
+		common.UUIDError(c, "bankId")
+		return
+	}
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	if err := h.questionbank.DeleteBank(c.Request.Context(), bankID, userID, roles); err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteNoContent(c)
+}
+
+func currentUser(c *gin.Context) (string, []string, error) {
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		return "", nil, err
+	}
+	roles, err := middleware.GetUserRoles(c)
+	if err != nil {
+		return "", nil, err
+	}
+	return userID, roles, nil
+}
+
 func bindQuestionInput(c *gin.Context) (questionbankuc.QuestionInput, bool) {
 	var req struct {
 		Type      string          `json:"type"`
 		Body      string          `json:"body"`
+		Points    float64         `json:"points"`
 		Options   json.RawMessage `json:"options"`
 		AnswerKey json.RawMessage `json:"answerKey"`
 	}
@@ -178,11 +266,14 @@ func bindQuestionInput(c *gin.Context) (questionbankuc.QuestionInput, bool) {
 	if strings.TrimSpace(req.Body) == "" {
 		fields = append(fields, response.FieldError{Field: "body", Message: "required"})
 	}
+	if req.Points < 0 {
+		fields = append(fields, response.FieldError{Field: "points", Message: "must not be negative"})
+	}
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return questionbankuc.QuestionInput{}, false
 	}
-	return questionbankuc.QuestionInput{Type: quizdomain.QuestionType(strings.TrimSpace(req.Type)), Body: req.Body, Options: req.Options, AnswerKey: req.AnswerKey}, true
+	return questionbankuc.QuestionInput{Type: quizdomain.QuestionType(strings.TrimSpace(req.Type)), Body: req.Body, Points: req.Points, Options: req.Options, AnswerKey: req.AnswerKey}, true
 }
 
 func validQuestionType(value quizdomain.QuestionType) bool {
@@ -199,5 +290,5 @@ func questionBankJSON(item quizdomain.QuestionBankDetail) gin.H {
 }
 
 func questionJSON(item quizdomain.Question) gin.H {
-	return gin.H{"id": item.ID, "bankId": item.BankID, "type": item.Type, "body": item.Body, "options": item.Options, "answerKey": item.AnswerKey}
+	return gin.H{"id": item.ID, "bankId": item.BankID, "type": item.Type, "body": item.Body, "points": item.Points, "options": item.Options, "answerKey": item.AnswerKey}
 }

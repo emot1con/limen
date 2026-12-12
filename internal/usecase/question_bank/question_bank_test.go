@@ -39,8 +39,10 @@ func (m *mockSubjectRepo) List(context.Context) ([]academicdomain.Subject, error
 func (m *mockSubjectRepo) Update(context.Context, academicdomain.Subject) error { return nil }
 
 type mockBankRepo struct {
-	banks map[string]quizdomain.QuestionBank
-	next  int
+	banks     map[string]quizdomain.QuestionBank
+	next      int
+	updateErr error
+	deleteErr error
 }
 
 func (m *mockBankRepo) Create(_ context.Context, b quizdomain.QuestionBank) (string, error) {
@@ -57,6 +59,13 @@ func (m *mockBankRepo) FindByID(_ context.Context, id string) (quizdomain.Questi
 	}
 	return b, nil
 }
+func (m *mockBankRepo) FindDetailByID(_ context.Context, id string) (quizdomain.QuestionBankDetail, error) {
+	b, ok := m.banks[id]
+	if !ok {
+		return quizdomain.QuestionBankDetail{}, domain.ErrNotFound
+	}
+	return quizdomain.QuestionBankDetail{QuestionBank: b}, nil
+}
 func (m *mockBankRepo) List(_ context.Context, _ quizdomain.QuestionBankFilter, _, _ int) ([]quizdomain.QuestionBankDetail, int64, error) {
 	var list []quizdomain.QuestionBankDetail
 	for _, b := range m.banks {
@@ -65,14 +74,18 @@ func (m *mockBankRepo) List(_ context.Context, _ quizdomain.QuestionBankFilter, 
 	return list, int64(len(list)), nil
 }
 func (m *mockBankRepo) Update(_ context.Context, b quizdomain.QuestionBank) error {
+	if m.updateErr != nil {
+		return m.updateErr
+	}
 	m.banks[b.ID] = b
 	return nil
 }
-func (m *mockBankRepo) Delete(context.Context, string) error { return nil }
+func (m *mockBankRepo) Delete(context.Context, string) error { return m.deleteErr }
 
 type mockQuestionRepo struct {
 	questions map[string]quizdomain.Question
 	deleteErr error
+	used      bool
 	next      int
 }
 
@@ -107,6 +120,9 @@ func (m *mockQuestionRepo) List(_ context.Context, bankID string, _, _ int) ([]q
 		}
 	}
 	return list, int64(len(list)), nil
+}
+func (m *mockQuestionRepo) IsUsedByQuizWithAttempts(context.Context, string) (bool, error) {
+	return m.used, nil
 }
 func (m *mockQuestionRepo) Update(_ context.Context, q quizdomain.Question) error {
 	m.questions[q.ID] = q
@@ -171,6 +187,21 @@ func TestQuestionBank_ListBanks(t *testing.T) {
 	}
 	if total != 1 || len(list) != 1 {
 		t.Fatalf("expected 1 bank, got %d, total %d", len(list), total)
+	}
+}
+
+func TestQuestionBank_RejectsChangesToQuestionsUsedByAttempts(t *testing.T) {
+	uc, bankRepo, qRepo, _ := setupQuestionBankUseCase()
+	bankRepo.banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1"}
+	qRepo.questions["q-1"] = quizdomain.Question{ID: "q-1", BankID: "bank-1", Type: quizdomain.QuestionTypeMultipleChoice, Body: "old"}
+	qRepo.used = true
+
+	_, err := uc.UpdateQuestion(context.Background(), "q-1", QuestionInput{Type: quizdomain.QuestionTypeMultipleChoice, Body: "new"})
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected ErrConflict updating used question, got %v", err)
+	}
+	if err := uc.DeleteQuestion(context.Background(), "q-1"); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected ErrConflict deleting used question, got %v", err)
 	}
 }
 
@@ -255,5 +286,81 @@ func TestQuestionBank_Questions(t *testing.T) {
 	}
 	if _, ok := qRepo.questions["q-1"]; ok {
 		t.Fatal("expected question to be deleted")
+	}
+}
+
+func TestQuestionBank_GetBank(t *testing.T) {
+	uc, bankRepo, _, _ := setupQuestionBankUseCase()
+	if _, err := uc.GetBank(context.Background(), "missing"); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected not found, got %v", err)
+	}
+	bankRepo.banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1", Name: "Bank"}
+	detail, err := uc.GetBank(context.Background(), "bank-1")
+	if err != nil || detail.Name != "Bank" {
+		t.Fatalf("unexpected get bank: %#v %v", detail, err)
+	}
+}
+
+func TestQuestionBank_UpdateBank(t *testing.T) {
+	uc, bankRepo, _, subRepo := setupQuestionBankUseCase()
+	subRepo.subjects["sub-1"] = academicdomain.Subject{ID: "sub-1"}
+	bankRepo.banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1", OwnerID: "owner-1", SubjectID: "sub-1", Scope: quizdomain.QuestionBankScopePractice}
+
+	if _, err := uc.UpdateBank(context.Background(), "bank-1", "owner-1", []string{"guru_mapel"}, "", "sub-1", quizdomain.QuestionBankScopePractice); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("expected invalid, got %v", err)
+	}
+	if _, err := uc.UpdateBank(context.Background(), "missing", "owner-1", []string{"guru_mapel"}, "Nama", "sub-1", quizdomain.QuestionBankScopePractice); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected not found, got %v", err)
+	}
+	if _, err := uc.UpdateBank(context.Background(), "bank-1", "other", []string{"guru_mapel"}, "Nama", "sub-1", quizdomain.QuestionBankScopePractice); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	if _, err := uc.UpdateBank(context.Background(), "bank-1", "owner-1", []string{"guru_mapel"}, "Nama", "sub-missing", quizdomain.QuestionBankScopePractice); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected subject not found, got %v", err)
+	}
+	detail, err := uc.UpdateBank(context.Background(), "bank-1", "owner-1", []string{"guru_mapel"}, "Nama Baru", "sub-1", quizdomain.QuestionBankScopeExam)
+	if err != nil || detail.Name != "Nama Baru" {
+		t.Fatalf("unexpected update: %#v %v", detail, err)
+	}
+	bankRepo.updateErr = errors.New("boom")
+	if _, err := uc.UpdateBank(context.Background(), "bank-1", "owner-1", []string{"guru_mapel"}, "Nama", "sub-1", quizdomain.QuestionBankScopeExam); !errors.Is(err, bankRepo.updateErr) {
+		t.Fatalf("expected update error, got %v", err)
+	}
+}
+
+func TestQuestionBank_DeleteBank(t *testing.T) {
+	uc, bankRepo, _, _ := setupQuestionBankUseCase()
+	bankRepo.banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1", OwnerID: "owner-1"}
+
+	if err := uc.DeleteBank(context.Background(), "missing", "owner-1", []string{"guru_mapel"}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected not found, got %v", err)
+	}
+	if err := uc.DeleteBank(context.Background(), "bank-1", "other", []string{"guru_mapel"}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	bankRepo.deleteErr = errors.New("pq: foreign key constraint (23503)")
+	if err := uc.DeleteBank(context.Background(), "bank-1", "owner-1", []string{"guru_mapel"}); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected conflict, got %v", err)
+	}
+	bankRepo.deleteErr = nil
+	if err := uc.DeleteBank(context.Background(), "bank-1", "admin-1", []string{"admin"}); err != nil {
+		t.Fatalf("expected admin delete, got %v", err)
+	}
+}
+
+func TestQuestionBank_QuestionPointsDefault(t *testing.T) {
+	uc, bankRepo, qRepo, _ := setupQuestionBankUseCase()
+	bankRepo.banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1"}
+	created, err := uc.CreateQuestion(context.Background(), "bank-1", QuestionInput{Type: quizdomain.QuestionTypeMultipleChoice, Body: "Q"})
+	if err != nil || created.Points != 1 {
+		t.Fatalf("expected default points, got %#v %v", created, err)
+	}
+	qRepo.questions["q-1"] = quizdomain.Question{ID: "q-1", BankID: "bank-1", Type: quizdomain.QuestionTypeMultipleChoice, Body: "old"}
+	updated, err := uc.UpdateQuestion(context.Background(), "q-1", QuestionInput{Type: quizdomain.QuestionTypeMultipleChoice, Body: "new", Points: 3})
+	if err != nil || updated.Points != 3 {
+		t.Fatalf("expected updated points, got %#v %v", updated, err)
+	}
+	if _, _, err := uc.ListQuestions(context.Background(), "missing", 1, 10); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected list questions bank not found, got %v", err)
 	}
 }

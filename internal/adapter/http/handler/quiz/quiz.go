@@ -57,15 +57,15 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	if startTime != nil && endTime != nil && !startTime.Before(*endTime) {
-		fields = append(fields, response.FieldError{Field: "endTime", Message: "must be after startTime"})
-	}
+	validateQuizSchedule(startTime, endTime, &fields)
 	for i, questionID := range req.QuestionIDs {
 		if !common.ValidUUID(questionID) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
-	if req.ClassID != nil && !common.ValidUUID(*req.ClassID) {
+	if req.ClassID == nil {
+		fields = append(fields, response.FieldError{Field: "classId", Message: "required"})
+	} else if !common.ValidUUID(*req.ClassID) {
 		fields = append(fields, response.FieldError{Field: "classId", Message: "must be a UUID"})
 	}
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
@@ -75,7 +75,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	ownerID, err := middleware.GetUserID(c)
+	ownerID, roles, err := currentUser(c)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -84,6 +84,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		SubjectID:      req.SubjectID,
 		ClassID:        req.ClassID,
 		OwnerID:        ownerID,
+		Roles:          roles,
 		Title:          req.Title,
 		Description:    req.Description,
 		ExamType:       examType,
@@ -98,6 +99,18 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		return
 	}
 	response.WriteCreated(c, quizDetailJSON(detail))
+}
+
+func validateQuizSchedule(startTime, endTime *time.Time, fields *[]response.FieldError) {
+	if startTime == nil {
+		*fields = append(*fields, response.FieldError{Field: "startTime", Message: "required"})
+	}
+	if endTime == nil {
+		*fields = append(*fields, response.FieldError{Field: "endTime", Message: "required"})
+	}
+	if startTime != nil && endTime != nil && !startTime.Before(*endTime) {
+		*fields = append(*fields, response.FieldError{Field: "endTime", Message: "must be after startTime"})
+	}
 }
 
 func parseTimePtr(raw *string, field string, fields *[]response.FieldError) (*time.Time, bool) {
@@ -152,15 +165,15 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	if startTime != nil && endTime != nil && !startTime.Before(*endTime) {
-		fields = append(fields, response.FieldError{Field: "endTime", Message: "must be after startTime"})
-	}
+	validateQuizSchedule(startTime, endTime, &fields)
 	for i, questionID := range req.QuestionIDs {
 		if !common.ValidUUID(questionID) {
 			fields = append(fields, response.FieldError{Field: "questionIds", Message: "item " + strconv.Itoa(i) + " must be a UUID"})
 		}
 	}
-	if req.ClassID != nil && !common.ValidUUID(*req.ClassID) {
+	if req.ClassID == nil {
+		fields = append(fields, response.FieldError{Field: "classId", Message: "required"})
+	} else if !common.ValidUUID(*req.ClassID) {
 		fields = append(fields, response.FieldError{Field: "classId", Message: "must be a UUID"})
 	}
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
@@ -170,9 +183,16 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
 	detail, err := h.quiz.UpdateQuiz(c.Request.Context(), quizID, quizuc.UpdateQuizInput{
 		SubjectID:      req.SubjectID,
 		ClassID:        req.ClassID,
+		UserID:         userID,
+		Roles:          roles,
 		Title:          req.Title,
 		Description:    req.Description,
 		ExamType:       examType,
@@ -187,6 +207,42 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		return
 	}
 	response.WriteOK(c, quizDetailJSON(detail))
+}
+
+func (h *QuizHandler) DeleteQuiz(c *gin.Context) {
+	quizID := c.Param("quizId")
+	if !common.ValidUUID(quizID) {
+		common.UUIDError(c, "quizId")
+		return
+	}
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	if err := h.quiz.DeleteQuiz(c.Request.Context(), quizID, userID, roles); err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteNoContent(c)
+}
+
+func (h *QuizHandler) ReleaseScores(c *gin.Context) {
+	quizID := c.Param("quizId")
+	if !common.ValidUUID(quizID) {
+		common.UUIDError(c, "quizId")
+		return
+	}
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	if err := h.quiz.ReleaseScores(c.Request.Context(), quizID, userID, roles); err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteNoContent(c)
 }
 
 func (h *QuizHandler) ListQuizzes(c *gin.Context) {
@@ -219,7 +275,12 @@ func (h *QuizHandler) ListQuizzes(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	items, total, err := h.quiz.ListQuizzes(c.Request.Context(), filter, page, size)
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	items, total, err := h.quiz.ListQuizzes(c.Request.Context(), filter, userID, roles, page, size)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -242,7 +303,12 @@ func (h *QuizHandler) GetQuiz(c *gin.Context) {
 		common.UUIDError(c, "attemptId")
 		return
 	}
-	detail, err := h.quiz.GetQuizDetail(c.Request.Context(), quizID, attemptID)
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	detail, err := h.quiz.GetQuizDetail(c.Request.Context(), quizID, attemptID, userID, roles)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -290,7 +356,12 @@ func (h *QuizHandler) SaveAnswer(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "userAnswer", Message: "required"})
 		return
 	}
-	result, err := h.quiz.SaveAnswer(c.Request.Context(), attemptID, questionNumber, userAnswer)
+	studentUserID, err := middleware.GetUserID(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	result, err := h.quiz.SaveAnswer(c.Request.Context(), attemptID, studentUserID, questionNumber, userAnswer)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -304,12 +375,31 @@ func (h *QuizHandler) SubmitAttempt(c *gin.Context) {
 		common.UUIDError(c, "attemptId")
 		return
 	}
-	result, err := h.quiz.SubmitAttempt(c.Request.Context(), attemptID)
+	studentUserID, err := middleware.GetUserID(c)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
 	}
-	response.WriteOK(c, attemptResultJSON(result))
+	result, err := h.quiz.SubmitAttempt(c.Request.Context(), attemptID, studentUserID)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, attemptResultJSON(result, false))
+}
+
+func (h *QuizHandler) RegradeAttempt(c *gin.Context) {
+	attemptID := c.Param("attemptId")
+	if !common.ValidUUID(attemptID) {
+		common.UUIDError(c, "attemptId")
+		return
+	}
+	result, err := h.quiz.RegradeAttempt(c.Request.Context(), attemptID)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, attemptResultJSON(result, true))
 }
 
 func (h *QuizHandler) ListAttempts(c *gin.Context) {
@@ -336,7 +426,12 @@ func (h *QuizHandler) ListAttempts(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	items, total, err := h.quiz.ListAttempts(c.Request.Context(), filter, page, size)
+	userID, roles, err := currentUser(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	items, total, err := h.quiz.ListAttempts(c.Request.Context(), filter, userID, roles, page, size)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -354,12 +449,17 @@ func (h *QuizHandler) GetAttempt(c *gin.Context) {
 		common.UUIDError(c, "attemptId")
 		return
 	}
-	result, err := h.quiz.GetAttempt(c.Request.Context(), attemptID)
+	userID, roles, err := currentUser(c)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
 	}
-	response.WriteOK(c, attemptResultJSON(result))
+	result, err := h.quiz.GetAttempt(c.Request.Context(), attemptID, userID, roles)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, attemptResultJSON(result, !studentOnly(roles)))
 }
 
 func (h *QuizHandler) GradeAnswer(c *gin.Context) {
@@ -382,17 +482,29 @@ func (h *QuizHandler) GradeAnswer(c *gin.Context) {
 		common.ValidationBody(c)
 		return
 	}
-	graderID, err := middleware.GetUserID(c)
+	graderID, roles, err := currentUser(c)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
 	}
-	result, err := h.quiz.GradeAnswer(c.Request.Context(), attemptID, answerID, graderID, quizuc.GradeInput{IsCorrect: req.IsCorrect, Score: req.Score, Feedback: req.Feedback})
+	result, err := h.quiz.GradeAnswer(c.Request.Context(), attemptID, answerID, graderID, roles, quizuc.GradeInput{IsCorrect: req.IsCorrect, Score: req.Score, Feedback: req.Feedback})
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
 	}
 	response.WriteOK(c, gin.H{"answerId": result.AnswerID, "isCorrect": result.IsCorrect, "score": result.Score, "gradedBy": result.GradedBy, "gradedAt": result.GradedAt})
+}
+
+func currentUser(c *gin.Context) (string, []string, error) {
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		return "", nil, err
+	}
+	roles, err := middleware.GetUserRoles(c)
+	if err != nil {
+		return "", nil, err
+	}
+	return userID, roles, nil
 }
 
 func validQuizExamType(examType quizdomain.QuizExamType) bool {
@@ -435,36 +547,58 @@ func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
 		}
 		questions[i] = gin.H{
 			"id":             question.ID,
+			"bankQuestionId": question.BankQuestionID,
 			"questionNumber": question.QuestionNumber,
 			"type":           question.Type,
 			"question":       question.Question,
 			"options":        options,
 		}
 	}
-	return gin.H{"id": item.ID, "title": item.Title, "classId": item.ClassID, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "startTime": item.StartTime, "endTime": item.EndTime, "questions": questions}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "publishedAt": item.PublishedAt, "startTime": item.StartTime, "endTime": item.EndTime, "questionCount": item.QuestionCount, "questions": questions}
 }
 
 func attemptJSON(item quizdomain.Attempt) gin.H {
 	return gin.H{
-		"attemptId":   item.AttemptID,
-		"quizId":      item.QuizID,
-		"quizTitle":   item.QuizTitle,
-		"startedAt":   item.StartedAt,
-		"submittedAt": item.SubmittedAt,
-		"status":      item.Status,
-		"score":       item.Score,
+		"attemptId":     item.AttemptID,
+		"quizId":        item.QuizID,
+		"quizTitle":     item.QuizTitle,
+		"studentUserId": item.StudentUserID,
+		"studentName":   item.StudentName,
+		"startedAt":     item.StartedAt,
+		"submittedAt":   item.SubmittedAt,
+		"status":        item.Status,
+		"score":         item.Score,
 	}
 }
 
-func attemptResultJSON(item quizdomain.AttemptResult) gin.H {
+func attemptResultJSON(item quizdomain.AttemptResult, includeKey bool) gin.H {
 	answers := make([]gin.H, len(item.Answers))
 	for i, answer := range item.Answers {
-		answers[i] = gin.H{"answerId": answer.AnswerID, "questionId": answer.QuestionID, "userAnswer": rawJSON(answer.UserAnswer), "isCorrect": answer.IsCorrect}
+		entry := gin.H{"answerId": answer.AnswerID, "questionId": answer.QuestionID, "questionNumber": answer.QuestionNumber, "type": answer.Type, "userAnswer": rawJSON(answer.UserAnswer), "isCorrect": answer.IsCorrect, "score": answer.Score, "feedback": answer.Feedback, "gradedBy": answer.GradedBy, "gradedAt": answer.GradedAt}
+		if includeKey {
+			entry["answerKey"] = rawJSON(answer.AnswerKey)
+		}
+		answers[i] = entry
 	}
 	out := attemptJSON(item.Attempt)
 	out["essayPending"] = item.EssayPending
 	out["answers"] = answers
 	return out
+}
+
+func studentOnly(roles []string) bool {
+	for _, role := range roles {
+		switch role {
+		case "guru_mapel", "guru_wali", "guru_bk", "admin":
+			return false
+		}
+	}
+	for _, role := range roles {
+		if role == "siswa" {
+			return true
+		}
+	}
+	return false
 }
 
 func rawJSON(raw json.RawMessage) any {

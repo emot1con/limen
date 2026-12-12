@@ -5799,41 +5799,9 @@
                 "api",
                 "v1",
                 "question-banks"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "subjectId",
-                  "value": "{{sample_subjectId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "ownerId",
-                  "value": "{{sample_userId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "scope",
-                  "value": "latihan",
-                  "description": "",
-                  "disabled": true
-                }
               ]
             },
-            "description": "Melihat daftar bank soal milik guru."
+            "description": "Daftar bank soal milik guru/admin dengan pagination. Filter opsional `subjectId`, `ownerId`, `scope`."
           },
           "response": [
             {
@@ -5861,41 +5829,9 @@
                     "api",
                     "v1",
                     "question-banks"
-                  ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "pageSize",
-                      "value": "20",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "subjectId",
-                      "value": "{{sample_subjectId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "ownerId",
-                      "value": "{{sample_userId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "scope",
-                      "value": "latihan",
-                      "description": "",
-                      "disabled": true
-                    }
                   ]
                 },
-                "description": "Melihat daftar bank soal milik guru."
+                "description": "Daftar bank soal milik guru/admin dengan pagination. Filter opsional `subjectId`, `ownerId`, `scope`."
               },
               "status": "OK",
               "code": 200,
@@ -5907,7 +5843,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n      \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n      \"scope\": \"latihan\",\n      \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n      \"questionCount\": 25\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n      \"name\": \"Bank Ujian · Fisika Kelas 10\",\n      \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n      \"scope\": \"latihan\",\n      \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n      \"questionCount\": 25\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -5944,10 +5880,10 @@
                 "question-banks"
               ]
             },
-            "description": "Membuat ruang bank soal baru (scope: latihan atau ujian).",
+            "description": "Membuat bank soal baru. Field `name` wajib.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"latihan\"\n}",
+              "raw": "{\n  \"name\": \"Bank Ujian · Fisika Kelas 10\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"latihan\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5989,10 +5925,10 @@
                     "question-banks"
                   ]
                 },
-                "description": "Membuat ruang bank soal baru (scope: latihan atau ujian).",
+                "description": "Membuat bank soal baru. Field `name` wajib.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"latihan\"\n}",
+                  "raw": "{\n  \"name\": \"Bank Ujian · Fisika Kelas 10\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"latihan\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6010,7 +5946,420 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"scope\": \"latihan\",\n    \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"questionCount\": 0\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"name\": \"Bank Ujian · Fisika Kelas 10\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"scope\": \"latihan\",\n    \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"questionCount\": 0\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Question Bank by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "question-banks",
+                ":bankId"
+              ],
+              "variable": [
+                {
+                  "key": "bankId",
+                  "value": "{{sample_bankId}}",
+                  "description": "UUID Bank Soal"
+                }
+              ]
+            },
+            "description": "Detail satu bank soal beserta jumlah soal."
+          },
+          "response": [
+            {
+              "name": "200 OK - Bank Detail",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "question-banks",
+                    ":bankId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bankId",
+                      "value": "{{sample_bankId}}",
+                      "description": "UUID Bank Soal"
+                    }
+                  ]
+                },
+                "description": "Detail satu bank soal beserta jumlah soal."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"name\": \"Bank Ujian · Fisika Kelas 10\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"scope\": \"latihan\",\n    \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"questionCount\": 25\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found - Bank Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "question-banks",
+                    ":bankId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bankId",
+                      "value": "{{sample_bankId}}",
+                      "description": "UUID Bank Soal"
+                    }
+                  ]
+                },
+                "description": "Detail satu bank soal beserta jumlah soal."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"resource not found\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Question Bank",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "question-banks",
+                ":bankId"
+              ],
+              "variable": [
+                {
+                  "key": "bankId",
+                  "value": "{{sample_bankId}}",
+                  "description": "UUID Bank Soal"
+                }
+              ]
+            },
+            "description": "Mengubah nama, mapel, dan scope bank soal. Hanya pemilik atau admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bank Ujian · Fisika Kelas 10 (Revisi)\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"ujian\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Bank Updated",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "question-banks",
+                    ":bankId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bankId",
+                      "value": "{{sample_bankId}}",
+                      "description": "UUID Bank Soal"
+                    }
+                  ]
+                },
+                "description": "Mengubah nama, mapel, dan scope bank soal. Hanya pemilik atau admin.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Bank Ujian · Fisika Kelas 10 (Revisi)\",\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"scope\": \"ujian\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"name\": \"Bank Ujian · Fisika Kelas 10 (Revisi)\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"scope\": \"ujian\",\n    \"ownerId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"questionCount\": 25\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Question Bank",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "question-banks",
+                ":bankId"
+              ],
+              "variable": [
+                {
+                  "key": "bankId",
+                  "value": "{{sample_bankId}}",
+                  "description": "UUID Bank Soal"
+                }
+              ]
+            },
+            "description": "Menghapus (soft delete) bank soal. Hanya pemilik atau admin."
+          },
+          "response": [
+            {
+              "name": "204 No Content - Bank Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "question-banks",
+                    ":bankId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bankId",
+                      "value": "{{sample_bankId}}",
+                      "description": "UUID Bank Soal"
+                    }
+                  ]
+                },
+                "description": "Menghapus (soft delete) bank soal. Hanya pemilik atau admin."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "409 Conflict - Bank In Use",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/question-banks/:bankId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "question-banks",
+                    ":bankId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "bankId",
+                      "value": "{{sample_bankId}}",
+                      "description": "UUID Bank Soal"
+                    }
+                  ]
+                },
+                "description": "Menghapus (soft delete) bank soal. Hanya pemilik atau admin."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"resource is in use\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -6042,29 +6391,15 @@
                 ":bankId",
                 "questions"
               ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "pageSize",
-                  "value": "50",
-                  "description": "",
-                  "disabled": false
-                }
-              ],
               "variable": [
                 {
                   "key": "bankId",
                   "value": "{{sample_bankId}}",
-                  "description": ""
+                  "description": "UUID Bank Soal"
                 }
               ]
             },
-            "description": "Mengambil butir-butir pertanyaan di dalam bank soal."
+            "description": "Daftar soal dalam bank. Memuat `points` dan `answerKey` (hanya guru/admin)."
           },
           "response": [
             {
@@ -6095,29 +6430,15 @@
                     ":bankId",
                     "questions"
                   ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "pageSize",
-                      "value": "50",
-                      "description": "",
-                      "disabled": false
-                    }
-                  ],
                   "variable": [
                     {
                       "key": "bankId",
                       "value": "{{sample_bankId}}",
-                      "description": ""
+                      "description": "UUID Bank Soal"
                     }
                   ]
                 },
-                "description": "Mengambil butir-butir pertanyaan di dalam bank soal."
+                "description": "Daftar soal dalam bank. Memuat `points` dan `answerKey` (hanya guru/admin)."
               },
               "status": "OK",
               "code": 200,
@@ -6129,7 +6450,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n      \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n      \"type\": \"pilihan_ganda\",\n      \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n      \"options\": [\n        {\n          \"id\": \"A\",\n          \"label\": \"5 N\"\n        },\n        {\n          \"id\": \"B\",\n          \"label\": \"6 N\"\n        },\n        {\n          \"id\": \"C\",\n          \"label\": \"8 N\"\n        },\n        {\n          \"id\": \"D\",\n          \"label\": \"10 N\"\n        }\n      ],\n      \"answerKey\": {\n        \"correctOption\": \"B\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 50,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n      \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n      \"type\": \"pilihan_ganda\",\n      \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n      \"points\": 2,\n      \"options\": [\n        {\n          \"id\": \"A\",\n          \"label\": \"5 N\"\n        },\n        {\n          \"id\": \"B\",\n          \"label\": \"6 N\"\n        },\n        {\n          \"id\": \"C\",\n          \"label\": \"8 N\"\n        },\n        {\n          \"id\": \"D\",\n          \"label\": \"10 N\"\n        }\n      ],\n      \"answerKey\": {\n        \"correctOption\": \"B\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 50,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -6171,14 +6492,14 @@
                 {
                   "key": "bankId",
                   "value": "{{sample_bankId}}",
-                  "description": ""
+                  "description": "UUID Bank Soal"
                 }
               ]
             },
-            "description": "Menambahkan butir soal ke dalam bank soal.",
+            "description": "Menambah soal. `points` opsional (default 1). `answerKey` memakai `correctOption` (pilihan ganda), `correctOptions` (kompleks), `correct` boolean (benar/salah), `expectedAnswer`/`rubric` (essay).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"5 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"10 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
+              "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"points\": 2,\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"5 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"10 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6225,14 +6546,14 @@
                     {
                       "key": "bankId",
                       "value": "{{sample_bankId}}",
-                      "description": ""
+                      "description": "UUID Bank Soal"
                     }
                   ]
                 },
-                "description": "Menambahkan butir soal ke dalam bank soal.",
+                "description": "Menambah soal. `points` opsional (default 1). `answerKey` memakai `correctOption` (pilihan ganda), `correctOptions` (kompleks), `correct` boolean (benar/salah), `expectedAnswer`/`rubric` (essay).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"5 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"10 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
+                  "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"points\": 2,\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"5 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"10 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6250,7 +6571,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n    \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"type\": \"pilihan_ganda\",\n    \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n    \"options\": [\n      {\n        \"id\": \"A\",\n        \"label\": \"5 N\"\n      },\n      {\n        \"id\": \"B\",\n        \"label\": \"6 N\"\n      },\n      {\n        \"id\": \"C\",\n        \"label\": \"8 N\"\n      },\n      {\n        \"id\": \"D\",\n        \"label\": \"10 N\"\n      }\n    ],\n    \"answerKey\": {\n      \"correctOption\": \"B\"\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n    \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"type\": \"pilihan_ganda\",\n    \"body\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n    \"points\": 2,\n    \"options\": [\n      {\n        \"id\": \"A\",\n        \"label\": \"5 N\"\n      },\n      {\n        \"id\": \"B\",\n        \"label\": \"6 N\"\n      },\n      {\n        \"id\": \"C\",\n        \"label\": \"8 N\"\n      },\n      {\n        \"id\": \"D\",\n        \"label\": \"10 N\"\n      }\n    ],\n    \"answerKey\": {\n      \"correctOption\": \"B\"\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -6291,14 +6612,14 @@
                 {
                   "key": "questionId",
                   "value": "{{sample_questionId}}",
-                  "description": ""
+                  "description": "UUID Soal"
                 }
               ]
             },
-            "description": "Memperbarui butir pertanyaan atau kunci jawaban.",
+            "description": "Mengubah soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"12 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"16 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
+              "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"points\": 3,\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"12 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"16 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6344,14 +6665,14 @@
                     {
                       "key": "questionId",
                       "value": "{{sample_questionId}}",
-                      "description": ""
+                      "description": "UUID Soal"
                     }
                   ]
                 },
-                "description": "Memperbarui butir pertanyaan atau kunci jawaban.",
+                "description": "Mengubah soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"12 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"16 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
+                  "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"points\": 3,\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"12 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"16 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6369,7 +6690,71 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n    \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"type\": \"pilihan_ganda\",\n    \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n    \"options\": [\n      {\n        \"id\": \"A\",\n        \"label\": \"6 N\"\n      },\n      {\n        \"id\": \"B\",\n        \"label\": \"8 N\"\n      },\n      {\n        \"id\": \"C\",\n        \"label\": \"12 N\"\n      },\n      {\n        \"id\": \"D\",\n        \"label\": \"16 N\"\n      }\n    ],\n    \"answerKey\": {\n      \"correctOption\": \"B\"\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n    \"bankId\": \"b89c0d1e-2f3a-4b5c-6d7e-8f901a2b3c4d\",\n    \"type\": \"pilihan_ganda\",\n    \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n    \"points\": 3,\n    \"options\": [\n      {\n        \"id\": \"A\",\n        \"label\": \"6 N\"\n      },\n      {\n        \"id\": \"B\",\n        \"label\": \"8 N\"\n      },\n      {\n        \"id\": \"C\",\n        \"label\": \"12 N\"\n      },\n      {\n        \"id\": \"D\",\n        \"label\": \"16 N\"\n      }\n    ],\n    \"answerKey\": {\n      \"correctOption\": \"B\"\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Question Used By Attempt",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions/:questionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions",
+                    ":questionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "questionId",
+                      "value": "{{sample_questionId}}",
+                      "description": "UUID Soal"
+                    }
+                  ]
+                },
+                "description": "Mengubah soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"pilihan_ganda\",\n  \"body\": \"Sebuah benda bermassa 4 kg bergerak dengan percepatan 2 m/s2. Berapakah gaya yang bekerja pada benda tersebut?\",\n  \"points\": 3,\n  \"options\": [\n    {\n      \"id\": \"A\",\n      \"label\": \"6 N\"\n    },\n    {\n      \"id\": \"B\",\n      \"label\": \"8 N\"\n    },\n    {\n      \"id\": \"C\",\n      \"label\": \"12 N\"\n    },\n    {\n      \"id\": \"D\",\n      \"label\": \"16 N\"\n    }\n  ],\n  \"answerKey\": {\n    \"correctOption\": \"B\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"resource is in use\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -6410,11 +6795,11 @@
                 {
                   "key": "questionId",
                   "value": "{{sample_questionId}}",
-                  "description": ""
+                  "description": "UUID Soal"
                 }
               ]
             },
-            "description": "Menghapus butir soal."
+            "description": "Menghapus soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt."
           },
           "response": [
             {
@@ -6454,11 +6839,11 @@
                     {
                       "key": "questionId",
                       "value": "{{sample_questionId}}",
-                      "description": ""
+                      "description": "UUID Soal"
                     }
                   ]
                 },
-                "description": "Menghapus butir soal."
+                "description": "Menghapus soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt."
               },
               "status": "No Content",
               "code": 204,
@@ -6471,6 +6856,61 @@
               ],
               "cookie": [],
               "body": ""
+            },
+            {
+              "name": "409 Conflict - Question Used By Attempt",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions/:questionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions",
+                    ":questionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "questionId",
+                      "value": "{{sample_questionId}}",
+                      "description": "UUID Soal"
+                    }
+                  ]
+                },
+                "description": "Menghapus soal. Ditolak `409` bila soal dipakai quiz yang sudah punya attempt."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"resource is in use\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         }
@@ -6505,47 +6945,9 @@
                 "api",
                 "v1",
                 "quizzes"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "subjectId",
-                  "value": "{{sample_subjectId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "classId",
-                  "value": "{{sample_classId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "status",
-                  "value": "published",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "examType",
-                  "value": "pts",
-                  "description": "latihan, ulangan_harian, pts, pas, remedial",
-                  "disabled": true
-                }
               ]
             },
-            "description": "Melihat daftar kuis yang tersedia."
+            "description": "Daftar quiz. Untuk role siswa, backend otomatis membatasi ke quiz kelas siswa (quiz tanpa kelas tidak tampil); parameter `classId` tidak dapat mengganti kelas siswa. Filter: `subjectId`, `classId`, `examType`, `status`."
           },
           "response": [
             {
@@ -6573,47 +6975,9 @@
                     "api",
                     "v1",
                     "quizzes"
-                  ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "pageSize",
-                      "value": "20",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "subjectId",
-                      "value": "{{sample_subjectId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "classId",
-                      "value": "{{sample_classId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "status",
-                      "value": "published",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "examType",
-                      "value": "pts",
-                      "description": "latihan, ulangan_harian, pts, pas, remedial",
-                      "disabled": true
-                    }
                   ]
                 },
-                "description": "Melihat daftar kuis yang tersedia."
+                "description": "Daftar quiz. Untuk role siswa, backend otomatis membatasi ke quiz kelas siswa (quiz tanpa kelas tidak tampil); parameter `classId` tidak dapat mengganti kelas siswa. Filter: `subjectId`, `classId`, `examType`, `status`."
               },
               "status": "OK",
               "code": 200,
@@ -6625,7 +6989,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n      \"title\": \"Kuis Fisika Bab 2 & 3\",\n      \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n      \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n      \"examType\": \"pts\"\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n      \"title\": \"Kuis Fisika Bab 2 & 3\",\n      \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n      \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n      \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n      \"examType\": \"pts\"\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -6662,10 +7026,10 @@
                 "quizzes"
               ]
             },
-            "description": "Guru merakit kuis baru dari butir-butir soal yang ada di bank soal.",
+            "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
             "body": {
               "mode": "raw",
-                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6707,10 +7071,10 @@
                     "quizzes"
                   ]
                 },
-            "description": "Guru membuat quiz, termasuk quiz bertipe remedial. Hanya quiz pts atau pas boleh memakai remedialQuizId yang mengarah ke quiz remedial pada mata pelajaran sama.",
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
                 "body": {
                   "mode": "raw",
-              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6728,7 +7092,119 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questions\": [\n      {\n        \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden - Not Teaching The Class",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes"
+                  ]
+                },
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"insufficient permissions\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Validation Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes"
+                  ]
+                },
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"validation failed\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"classId\",\n          \"message\": \"required\"\n        },\n        {\n          \"field\": \"endTime\",\n          \"message\": \"must be after startTime\"\n        }\n      ]\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -6773,10 +7249,10 @@
                 }
               ]
             },
-            "description": "Memperbarui metadata quiz dan seluruh daftar soal. remedialQuizId hanya untuk quiz pts atau pas dan harus mengarah ke quiz remedial pada mata pelajaran sama.",
+            "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel.",
             "body": {
               "mode": "raw",
-                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6826,10 +7302,10 @@
                     }
                   ]
                 },
-                "description": "Memperbarui metadata quiz dan urutan soal dengan payload lengkap.",
+                "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel.",
                 "body": {
                   "mode": "raw",
-              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6847,7 +7323,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"PTS Fisika Bab 2 & 3\",\n    \"examType\": \"pts\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"PTS Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 0,\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -6878,27 +7354,19 @@
                 "quizzes",
                 ":quizId"
               ],
-              "query": [
-                {
-                  "key": "attemptId",
-                  "value": "{{sample_attemptId}}",
-                  "description": "",
-                  "disabled": true
-                }
-              ],
               "variable": [
                 {
                   "key": "quizId",
                   "value": "{{sample_quizId}}",
-                  "description": ""
+                  "description": "UUID Quiz"
                 }
               ]
             },
-            "description": "Mengambil lembar soal kuis untuk pengerjaan siswa."
+            "description": "Detail quiz. Untuk siswa: `questions` disembunyikan (null) sebelum jadwal aktif atau sebelum siswa punya `attemptId` miliknya; gunakan `?attemptId=` untuk lembar soal attempt tersebut. `answerKey` tidak pernah dikirim ke siswa."
           },
           "response": [
             {
-              "name": "200 OK - Quiz Detail",
+              "name": "200 OK - Quiz Detail (Guru/Admin)",
               "originalRequest": {
                 "method": "GET",
                 "header": [
@@ -6924,23 +7392,15 @@
                     "quizzes",
                     ":quizId"
                   ],
-                  "query": [
-                    {
-                      "key": "attemptId",
-                      "value": "{{sample_attemptId}}",
-                      "description": "",
-                      "disabled": true
-                    }
-                  ],
                   "variable": [
                     {
                       "key": "quizId",
                       "value": "{{sample_quizId}}",
-                      "description": ""
+                      "description": "UUID Quiz"
                     }
                   ]
                 },
-                "description": "Mengambil lembar soal kuis untuk pengerjaan siswa."
+                "description": "Detail quiz. Untuk siswa: `questions` disembunyikan (null) sebelum jadwal aktif atau sebelum siswa punya `attemptId` miliknya; gunakan `?attemptId=` untuk lembar soal attempt tersebut. `answerKey` tidak pernah dikirim ke siswa."
               },
               "status": "OK",
               "code": 200,
@@ -6952,7 +7412,315 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questions\": [\n      {\n        \"id\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "200 OK - Quiz Detail (Siswa, soal disembunyikan)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Detail quiz. Untuk siswa: `questions` disembunyikan (null) sebelum jadwal aktif atau sebelum siswa punya `attemptId` miliknya; gunakan `?attemptId=` untuk lembar soal attempt tersebut. `answerKey` tidak pernah dikirim ke siswa."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": null\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Quiz",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quizzes",
+                ":quizId"
+              ],
+              "variable": [
+                {
+                  "key": "quizId",
+                  "value": "{{sample_quizId}}",
+                  "description": "UUID Quiz"
+                }
+              ]
+            },
+            "description": "Menghapus quiz. Hanya pembuat, guru pengampu kelas-mapel, atau admin. Ditolak `409` bila quiz sudah punya attempt."
+          },
+          "response": [
+            {
+              "name": "204 No Content - Quiz Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Menghapus quiz. Hanya pembuat, guru pengampu kelas-mapel, atau admin. Ditolak `409` bila quiz sudah punya attempt."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "409 Conflict - Quiz Has Attempts",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Menghapus quiz. Hanya pembuat, guru pengampu kelas-mapel, atau admin. Ditolak `409` bila quiz sudah punya attempt."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"resource is in use\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Release Quiz Scores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quizzes/:quizId/release-scores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quizzes",
+                ":quizId",
+                "release-scores"
+              ],
+              "variable": [
+                {
+                  "key": "quizId",
+                  "value": "{{sample_quizId}}",
+                  "description": "UUID Quiz"
+                }
+              ]
+            },
+            "description": "Merilis nilai quiz agar siswa dapat melihat `score`, `isCorrect`, dan `answerKey` pada attempt-nya. Hanya pembuat/pengampu/admin. Idempoten."
+          },
+          "response": [
+            {
+              "name": "204 No Content - Scores Released",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId/release-scores",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId",
+                    "release-scores"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Merilis nilai quiz agar siswa dapat melihat `score`, `isCorrect`, dan `answerKey` pada attempt-nya. Hanya pembuat/pengampu/admin. Idempoten."
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": ""
             }
           ]
         },
@@ -6994,11 +7762,11 @@
                 {
                   "key": "quizId",
                   "value": "{{sample_quizId}}",
-                  "description": ""
+                  "description": "UUID Quiz"
                 }
               ]
             },
-            "description": "Siswa memulai pengerjaan kuis (membuat attempt baru)."
+            "description": "Memulai attempt. Satu siswa hanya boleh satu attempt per quiz. Error: `QUIZ_NOT_SCHEDULED`, `QUIZ_NOT_STARTED`, `QUIZ_CLOSED`, `ATTEMPT_ALREADY_EXISTS` (semua 409)."
           },
           "response": [
             {
@@ -7039,11 +7807,11 @@
                     {
                       "key": "quizId",
                       "value": "{{sample_quizId}}",
-                      "description": ""
+                      "description": "UUID Quiz"
                     }
                   ]
                 },
-                "description": "Siswa memulai pengerjaan kuis (membuat attempt baru)."
+                "description": "Memulai attempt. Satu siswa hanya boleh satu attempt per quiz. Error: `QUIZ_NOT_SCHEDULED`, `QUIZ_NOT_STARTED`, `QUIZ_CLOSED`, `ATTEMPT_ALREADY_EXISTS` (semua 409)."
               },
               "status": "Created",
               "code": 201,
@@ -7056,6 +7824,118 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": null,\n    \"status\": \"in_progress\",\n    \"score\": null\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Quiz Not Started",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId/attempts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId",
+                    "attempts"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Memulai attempt. Satu siswa hanya boleh satu attempt per quiz. Error: `QUIZ_NOT_SCHEDULED`, `QUIZ_NOT_STARTED`, `QUIZ_CLOSED`, `ATTEMPT_ALREADY_EXISTS` (semua 409)."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"QUIZ_NOT_STARTED\",\n    \"message\": \"quiz has not started\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Attempt Already Exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId/attempts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId",
+                    "attempts"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Memulai attempt. Satu siswa hanya boleh satu attempt per quiz. Error: `QUIZ_NOT_SCHEDULED`, `QUIZ_NOT_STARTED`, `QUIZ_CLOSED`, `ATTEMPT_ALREADY_EXISTS` (semua 409)."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ATTEMPT_ALREADY_EXISTS\",\n    \"message\": \"attempt already exists\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7084,41 +7964,9 @@
                 "api",
                 "v1",
                 "quiz-attempts"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "pageSize",
-                  "value": "20",
-                  "description": "",
-                  "disabled": false
-                },
-                {
-                  "key": "quizId",
-                  "value": "{{sample_quizId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "studentUserId",
-                  "value": "{{sample_userId}}",
-                  "description": "",
-                  "disabled": true
-                },
-                {
-                  "key": "status",
-                  "value": "submitted",
-                  "description": "",
-                  "disabled": true
-                }
               ]
             },
-            "description": "Melihat daftar riwayat sesi pengerjaan kuis."
+            "description": "Daftar attempt. Item memuat `studentUserId` dan `studentName`. Guru non-admin wajib menyertakan `quizId` dan berhak atas quiz itu. Filter: `quizId`, `studentUserId`, `status`."
           },
           "response": [
             {
@@ -7146,41 +7994,9 @@
                     "api",
                     "v1",
                     "quiz-attempts"
-                  ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "pageSize",
-                      "value": "20",
-                      "description": "",
-                      "disabled": false
-                    },
-                    {
-                      "key": "quizId",
-                      "value": "{{sample_quizId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "studentUserId",
-                      "value": "{{sample_userId}}",
-                      "description": "",
-                      "disabled": true
-                    },
-                    {
-                      "key": "status",
-                      "value": "submitted",
-                      "description": "",
-                      "disabled": true
-                    }
                   ]
                 },
-                "description": "Melihat daftar riwayat sesi pengerjaan kuis."
+                "description": "Daftar attempt. Item memuat `studentUserId` dan `studentName`. Guru non-admin wajib menyertakan `quizId` dan berhak atas quiz itu. Filter: `quizId`, `studentUserId`, `status`."
               },
               "status": "OK",
               "code": 200,
@@ -7192,7 +8008,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": [\n    {\n      \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n      \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n      \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n      \"startedAt\": \"2026-11-20T08:05:00Z\",\n      \"submittedAt\": \"2026-11-20T08:45:00Z\",\n      \"status\": \"submitted\",\n      \"score\": 90.0\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n      \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n      \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n      \"studentUserId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n      \"studentName\": \"Budi Santoso\",\n      \"startedAt\": \"2026-11-20T08:05:00Z\",\n      \"submittedAt\": \"2026-11-20T08:45:00Z\",\n      \"status\": \"submitted\",\n      \"score\": null\n    }\n  ],\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\",\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
             }
           ]
         },
@@ -7227,15 +8043,15 @@
                 {
                   "key": "attemptId",
                   "value": "{{sample_attemptId}}",
-                  "description": ""
+                  "description": "UUID Attempt"
                 }
               ]
             },
-            "description": "Melihat lembar hasil pengerjaan kuis beserta rincian jawaban."
+            "description": "Detail attempt. Untuk siswa, `score`/`isCorrect`/`answerKey` bernilai null sampai guru merilis nilai. Untuk guru, tiap jawaban memuat `questionNumber`, `type`, `score`, `feedback`, `gradedBy`, `gradedAt`, dan `answerKey`."
           },
           "response": [
             {
-              "name": "200 OK - Attempt Details",
+              "name": "200 OK - Attempt Details (Guru)",
               "originalRequest": {
                 "method": "GET",
                 "header": [
@@ -7265,11 +8081,11 @@
                     {
                       "key": "attemptId",
                       "value": "{{sample_attemptId}}",
-                      "description": ""
+                      "description": "UUID Attempt"
                     }
                   ]
                 },
-                "description": "Melihat lembar hasil pengerjaan kuis beserta rincian jawaban."
+                "description": "Detail attempt. Untuk siswa, `score`/`isCorrect`/`answerKey` bernilai null sampai guru merilis nilai. Untuk guru, tiap jawaban memuat `questionNumber`, `type`, `score`, `feedback`, `gradedBy`, `gradedAt`, dan `answerKey`."
               },
               "status": "OK",
               "code": 200,
@@ -7281,7 +8097,56 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"submitted\",\n    \"score\": 90.0,\n    \"essayPending\": false,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"userAnswer\": \"B\",\n        \"isCorrect\": true\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"studentUserId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"studentName\": \"Budi Santoso\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"graded\",\n    \"score\": 90.0,\n    \"essayPending\": false,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"userAnswer\": \"B\",\n        \"isCorrect\": true,\n        \"score\": 2.0,\n        \"feedback\": null,\n        \"gradedBy\": null,\n        \"gradedAt\": null,\n        \"answerKey\": {\n          \"correctOption\": \"B\"\n        }\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "200 OK - Attempt Details (Siswa, sebelum rilis)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quiz-attempts",
+                    ":attemptId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "attemptId",
+                      "value": "{{sample_attemptId}}",
+                      "description": "UUID Attempt"
+                    }
+                  ]
+                },
+                "description": "Detail attempt. Untuk siswa, `score`/`isCorrect`/`answerKey` bernilai null sampai guru merilis nilai. Untuk guru, tiap jawaban memuat `questionNumber`, `type`, `score`, `feedback`, `gradedBy`, `gradedAt`, dan `answerKey`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"graded\",\n    \"score\": null,\n    \"essayPending\": false,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"userAnswer\": \"B\",\n        \"isCorrect\": null,\n        \"score\": null,\n        \"feedback\": null,\n        \"gradedBy\": null,\n        \"gradedAt\": null,\n        \"answerKey\": null\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7324,16 +8189,16 @@
                 {
                   "key": "attemptId",
                   "value": "{{sample_attemptId}}",
-                  "description": ""
+                  "description": "UUID Attempt"
                 },
                 {
                   "key": "questionId",
                   "value": "1",
-                  "description": "Nomor urut soal"
+                  "description": "Nomor soal (questionNumber)"
                 }
               ]
             },
-            "description": "Menyimpan jawaban sementara siswa untuk nomor soal tertentu.",
+            "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userAnswer\": \"B\"\n}",
@@ -7384,16 +8249,16 @@
                     {
                       "key": "attemptId",
                       "value": "{{sample_attemptId}}",
-                      "description": ""
+                      "description": "UUID Attempt"
                     },
                     {
                       "key": "questionId",
                       "value": "1",
-                      "description": "Nomor urut soal"
+                      "description": "Nomor soal (questionNumber)"
                     }
                   ]
                 },
-                "description": "Menyimpan jawaban sementara siswa untuk nomor soal tertentu.",
+                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"userAnswer\": \"B\"\n}",
@@ -7415,6 +8280,77 @@
               ],
               "cookie": [],
               "body": "{\n  \"data\": {\n    \"questionId\": 1,\n    \"userAnswer\": \"B\",\n    \"isCompleted\": true,\n    \"updatedAt\": \"2026-11-20T08:15:00Z\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Invalid Answer Format",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/answers/:questionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quiz-attempts",
+                    ":attemptId",
+                    "answers",
+                    ":questionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "attemptId",
+                      "value": "{{sample_attemptId}}",
+                      "description": "UUID Attempt"
+                    },
+                    {
+                      "key": "questionId",
+                      "value": "1",
+                      "description": "Nomor soal (questionNumber)"
+                    }
+                  ]
+                },
+                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userAnswer\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"validation failed\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7456,11 +8392,11 @@
                 {
                   "key": "attemptId",
                   "value": "{{sample_attemptId}}",
-                  "description": ""
+                  "description": "UUID Attempt"
                 }
               ]
             },
-            "description": "Siswa mengakhiri dan mengumpulkan lembar jawaban kuis."
+            "description": "Mengumpulkan attempt. Untuk siswa, `score`/`isCorrect` bernilai null sampai nilai dirilis. Setelah `endTime`, submit ditolak `409 QUIZ_CLOSED`."
           },
           "response": [
             {
@@ -7501,11 +8437,11 @@
                     {
                       "key": "attemptId",
                       "value": "{{sample_attemptId}}",
-                      "description": ""
+                      "description": "UUID Attempt"
                     }
                   ]
                 },
-                "description": "Siswa mengakhiri dan mengumpulkan lembar jawaban kuis."
+                "description": "Mengumpulkan attempt. Untuk siswa, `score`/`isCorrect` bernilai null sampai nilai dirilis. Setelah `endTime`, submit ditolak `409 QUIZ_CLOSED`."
               },
               "status": "OK",
               "code": 200,
@@ -7517,7 +8453,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"submitted\",\n    \"score\": 90.0,\n    \"essayPending\": false,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"userAnswer\": \"B\",\n        \"isCorrect\": true\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"submitted\",\n    \"score\": null,\n    \"essayPending\": true,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"userAnswer\": \"B\",\n        \"isCorrect\": null,\n        \"score\": null,\n        \"feedback\": null,\n        \"gradedBy\": null,\n        \"gradedAt\": null,\n        \"answerKey\": null\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7561,19 +8497,19 @@
                 {
                   "key": "attemptId",
                   "value": "{{sample_attemptId}}",
-                  "description": ""
+                  "description": "UUID Attempt"
                 },
                 {
                   "key": "answerId",
-                  "value": "{{sample_questionId}}",
-                  "description": ""
+                  "value": "11223344-5566-7788-99aa-bbccddeeff00",
+                  "description": "UUID Jawaban"
                 }
               ]
             },
-            "description": "Guru menilai jawaban soal essay siswa secara manual.",
+            "description": "Menilai jawaban essay. `score` maksimum = `points` soal. Dapat juga mengoreksi soal objektif (override). Guru non-admin harus mengampu kelas+mapel quiz.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"isCorrect\": true,\n  \"score\": 10.0,\n  \"feedback\": \"Penjelasan sangat runtut dan menggunakan istilah ilmiah yang tepat.\"\n}",
+              "raw": "{\n  \"isCorrect\": true,\n  \"score\": 8.0,\n  \"feedback\": \"Penjelasan sangat runtut dan menggunakan istilah ilmiah yang tepat.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7622,19 +8558,19 @@
                     {
                       "key": "attemptId",
                       "value": "{{sample_attemptId}}",
-                      "description": ""
+                      "description": "UUID Attempt"
                     },
                     {
                       "key": "answerId",
-                      "value": "{{sample_questionId}}",
-                      "description": ""
+                      "value": "11223344-5566-7788-99aa-bbccddeeff00",
+                      "description": "UUID Jawaban"
                     }
                   ]
                 },
-                "description": "Guru menilai jawaban soal essay siswa secara manual.",
+                "description": "Menilai jawaban essay. `score` maksimum = `points` soal. Dapat juga mengoreksi soal objektif (override). Guru non-admin harus mengampu kelas+mapel quiz.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"isCorrect\": true,\n  \"score\": 10.0,\n  \"feedback\": \"Penjelasan sangat runtut dan menggunakan istilah ilmiah yang tepat.\"\n}",
+                  "raw": "{\n  \"isCorrect\": true,\n  \"score\": 8.0,\n  \"feedback\": \"Penjelasan sangat runtut dan menggunakan istilah ilmiah yang tepat.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7652,7 +8588,166 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n    \"isCorrect\": true,\n    \"score\": 10.0,\n    \"gradedBy\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"gradedAt\": \"2026-11-20T10:00:00Z\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n    \"isCorrect\": true,\n    \"score\": 8.0,\n    \"gradedBy\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"gradedAt\": \"2026-11-20T10:00:00Z\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Regrade Quiz Attempt (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/regrade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quiz-attempts",
+                ":attemptId",
+                "regrade"
+              ],
+              "variable": [
+                {
+                  "key": "attemptId",
+                  "value": "{{sample_attemptId}}",
+                  "description": "UUID Attempt"
+                }
+              ]
+            },
+            "description": "Menilai ulang otomatis seluruh soal objektif attempt (admin). Jawaban essay yang sudah dinilai tidak diubah. Berguna setelah kunci jawaban diperbaiki."
+          },
+          "response": [
+            {
+              "name": "200 OK - Attempt Regraded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/regrade",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quiz-attempts",
+                    ":attemptId",
+                    "regrade"
+                  ],
+                  "variable": [
+                    {
+                      "key": "attemptId",
+                      "value": "{{sample_attemptId}}",
+                      "description": "UUID Attempt"
+                    }
+                  ]
+                },
+                "description": "Menilai ulang otomatis seluruh soal objektif attempt (admin). Jawaban essay yang sudah dinilai tidak diubah. Berguna setelah kunci jawaban diperbaiki."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"attemptId\": \"e12f3a4b-5c6d-7e8f-901a-2b3c4d5e6f70\",\n    \"quizId\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"quizTitle\": \"Kuis Fisika Bab 2 & 3\",\n    \"studentUserId\": \"a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d\",\n    \"studentName\": \"Budi Santoso\",\n    \"startedAt\": \"2026-11-20T08:05:00Z\",\n    \"submittedAt\": \"2026-11-20T08:45:00Z\",\n    \"status\": \"graded\",\n    \"score\": 100.0,\n    \"essayPending\": false,\n    \"answers\": [\n      {\n        \"answerId\": \"11223344-5566-7788-99aa-bbccddeeff00\",\n        \"questionId\": 1,\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"userAnswer\": \"A\",\n        \"isCorrect\": true,\n        \"score\": 2.0,\n        \"feedback\": null,\n        \"gradedBy\": null,\n        \"gradedAt\": null,\n        \"answerKey\": {\n          \"correctOption\": \"A\"\n        }\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict - Attempt In Progress",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/regrade",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quiz-attempts",
+                    ":attemptId",
+                    "regrade"
+                  ],
+                  "variable": [
+                    {
+                      "key": "attemptId",
+                      "value": "{{sample_attemptId}}",
+                      "description": "UUID Attempt"
+                    }
+                  ]
+                },
+                "description": "Menilai ulang otomatis seluruh soal objektif attempt (admin). Jawaban essay yang sudah dinilai tidak diubah. Berguna setelah kunci jawaban diperbaiki."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"resource is in use\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         }

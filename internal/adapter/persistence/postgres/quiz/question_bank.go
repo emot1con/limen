@@ -106,6 +106,35 @@ func (r *QuestionBankRepository) List(ctx context.Context, filter quizdomain.Que
 	return banks, total, nil
 }
 
+func (r *QuestionBankRepository) FindDetailByID(ctx context.Context, id string) (quizdomain.QuestionBankDetail, error) {
+	var row struct {
+		ID            string
+		Name          string
+		SubjectID     string
+		OwnerID       string
+		Scope         string
+		CreatedAt     time.Time
+		UpdatedAt     time.Time
+		QuestionCount int64
+	}
+	err := r.db.WithContext(ctx).Table("question_banks qb").
+		Select("qb.id, qb.name, qb.subject_id, qb.owner_id, qb.scope, qb.created_at, qb.updated_at, COUNT(q.id) AS question_count").
+		Joins("LEFT JOIN questions q ON q.bank_id = qb.id AND q.deleted_at IS NULL").
+		Where("qb.id = ? AND qb.deleted_at IS NULL", id).
+		Group("qb.id, qb.name, qb.subject_id, qb.owner_id, qb.scope, qb.created_at, qb.updated_at").
+		Scan(&row).Error
+	if err != nil {
+		return quizdomain.QuestionBankDetail{}, err
+	}
+	if row.ID == "" {
+		return quizdomain.QuestionBankDetail{}, domain.ErrNotFound
+	}
+	return quizdomain.QuestionBankDetail{
+		QuestionBank:  quizdomain.QuestionBank{ID: row.ID, Name: row.Name, SubjectID: row.SubjectID, OwnerID: row.OwnerID, Scope: quizdomain.QuestionBankScope(row.Scope), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt},
+		QuestionCount: row.QuestionCount,
+	}, nil
+}
+
 func (r *QuestionBankRepository) Update(ctx context.Context, bank quizdomain.QuestionBank) error {
 	result := r.db.WithContext(ctx).Model(&questionBankModel{}).Where("id = ?", bank.ID).Updates(map[string]interface{}{
 		"name":       bank.Name,
