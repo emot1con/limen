@@ -24,6 +24,7 @@ type quizModel struct {
 	StartTime       *time.Time     `gorm:"column:start_time"`
 	EndTime         *time.Time     `gorm:"column:end_time"`
 	ScoreReleasedAt *time.Time     `gorm:"column:score_released_at"`
+	MaxScore        *float64       `gorm:"column:max_score"`
 	CreatedAt       time.Time      `gorm:"column:created_at"`
 	UpdatedAt       time.Time      `gorm:"column:updated_at"`
 	DeletedAt       gorm.DeletedAt `gorm:"column:deleted_at;index"`
@@ -54,6 +55,7 @@ func (r *QuizRepository) Create(ctx context.Context, quiz quizdomain.Quiz) (stri
 		PublishedAt:    quiz.PublishedAt,
 		StartTime:      quiz.StartTime,
 		EndTime:        quiz.EndTime,
+		MaxScore:       quiz.MaxScore,
 	}
 	if err := r.db.WithContext(ctx).Create(&model).Error; err != nil {
 		return "", err
@@ -99,6 +101,7 @@ func (r *QuizRepository) Update(ctx context.Context, quiz quizdomain.Quiz) error
 		"start_time":        quiz.StartTime,
 		"end_time":          quiz.EndTime,
 		"score_released_at": quiz.ScoreReleasedAt,
+		"max_score":         quiz.MaxScore,
 	})
 	if result.Error != nil {
 		return result.Error
@@ -134,6 +137,7 @@ func (r *QuizRepository) toDomain(model quizModel) quizdomain.Quiz {
 		StartTime:       model.StartTime,
 		EndTime:         model.EndTime,
 		ScoreReleasedAt: model.ScoreReleasedAt,
+		MaxScore:        model.MaxScore,
 		CreatedAt:       model.CreatedAt,
 		UpdatedAt:       model.UpdatedAt,
 	}

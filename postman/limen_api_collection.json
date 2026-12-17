@@ -7026,7 +7026,7 @@
                 "quizzes"
               ]
             },
-            "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+            "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Default 100.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7071,7 +7071,7 @@
                     "quizzes"
                   ]
                 },
-                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Default 100.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7092,7 +7092,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"maxScore\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             },
             {
               "name": "403 Forbidden - Not Teaching The Class",
@@ -7127,7 +7127,7 @@
                     "quizzes"
                   ]
                 },
-                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Default 100.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7183,7 +7183,7 @@
                     "quizzes"
                   ]
                 },
-                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga.",
+                "description": "Membuat quiz. `classId`, `startTime`, `endTime` wajib. Guru non-admin harus mengampu pasangan kelas+mapel (`403` bila tidak). Admin wajib mengisi kelas juga. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Default 100.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Kuis Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7205,6 +7205,165 @@
               ],
               "cookie": [],
               "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"validation failed\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"classId\",\n          \"message\": \"required\"\n        },\n        {\n          \"field\": \"endTime\",\n          \"message\": \"must be after startTime\"\n        }\n      ]\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Remedial Quiz",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quizzes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quizzes"
+              ]
+            },
+            "description": "Membuat quiz remedial dengan nilai maksimal sendiri. `maxScore` >0 sampai 100 (default 100). Nilai attempt = poin benar / total poin × `maxScore`; contoh `maxScore` 75 dan benar 80% → 60. Setelah dibuat, tautkan id-nya sebagai `remedialQuizId` pada quiz `pts`/`pas`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"remedial\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ],\n  \"maxScore\": 75\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Remedial Quiz",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes"
+                  ]
+                },
+                "description": "Membuat quiz remedial dengan nilai maksimal sendiri. `maxScore` >0 sampai 100 (default 100). Nilai attempt = poin benar / total poin × `maxScore`; contoh `maxScore` 75 dan benar 80% → 60. Setelah dibuat, tautkan id-nya sebagai `remedialQuizId` pada quiz `pts`/`pas`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"remedial\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ],\n  \"maxScore\": 75\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"remedial\",\n    \"remedialQuizId\": null,\n    \"maxScore\": 75,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Invalid maxScore",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes"
+                  ]
+                },
+                "description": "Membuat quiz remedial dengan nilai maksimal sendiri. `maxScore` >0 sampai 100 (default 100). Nilai attempt = poin benar / total poin × `maxScore`; contoh `maxScore` 75 dan benar 80% → 60. Setelah dibuat, tautkan id-nya sebagai `remedialQuizId` pada quiz `pts`/`pas`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n  \"examType\": \"remedial\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ],\n  \"maxScore\": 120\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"validation failed\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"maxScore\",\n          \"message\": \"must be greater than 0 and at most 100\"\n        }\n      ]\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7249,7 +7408,7 @@
                 }
               ]
             },
-            "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel.",
+            "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Tanpa field ini nilai lama dipertahankan; mengubahnya menghitung ulang attempt yang sudah dikumpulkan.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7302,7 +7461,7 @@
                     }
                   ]
                 },
-                "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel.",
+                "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Tanpa field ini nilai lama dipertahankan; mengubahnya menghitung ulang attempt yang sudah dikumpulkan.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"pts\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"remedialQuizId\": \"{{sample_remedialQuizId}}\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ]\n}",
@@ -7323,7 +7482,71 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"PTS Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 0,\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"PTS Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"maxScore\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 0,\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "200 OK - Remedial maxScore Updated",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "description": "Derived CSRF token dari session",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quizzes/:quizId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quizzes",
+                    ":quizId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "quizId",
+                      "value": "{{sample_quizId}}",
+                      "description": "UUID Quiz"
+                    }
+                  ]
+                },
+                "description": "Memperbarui quiz (payload lengkap). `classId` wajib. Guru non-admin harus mengampu pasangan kelas+mapel. `maxScore` (opsional, hanya `examType: remedial`, >0 sampai 100): nilai attempt = poin benar / total poin × `maxScore`. Tanpa field ini nilai lama dipertahankan; mengubahnya menghitung ulang attempt yang sudah dikumpulkan.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subjectId\": \"{{sample_subjectId}}\",\n  \"classId\": \"{{sample_classId}}\",\n  \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n  \"description\": \"Durasi pengerjaan 60 menit.\",\n  \"examType\": \"remedial\",\n  \"publishedAt\": \"2026-11-20T08:00:00Z\",\n  \"startTime\": \"2026-11-20T08:00:00Z\",\n  \"endTime\": \"2026-11-20T09:30:00Z\",\n  \"questionIds\": [\n    \"{{sample_questionId}}\"\n  ],\n  \"maxScore\": 80\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Remedial PTS Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"remedial\",\n    \"remedialQuizId\": null,\n    \"maxScore\": 80,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 0,\n    \"questions\": []\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },
@@ -7412,7 +7635,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit. Dilarang bekerja sama.\",\n    \"examType\": \"pts\",\n    \"remedialQuizId\": null,\n    \"maxScore\": null,\n    \"publishedAt\": \"2026-11-20T08:00:00Z\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": [\n      {\n        \"id\": 1,\n        \"bankQuestionId\": \"c90d1e2f-3a4b-5c6d-7e8f-901a2b3c4d5e\",\n        \"questionNumber\": 1,\n        \"type\": \"pilihan_ganda\",\n        \"question\": \"Sebuah benda bermassa 2 kg bergerak dengan percepatan 3 m/s2...\",\n        \"options\": [\n          {\n            \"id\": \"A\",\n            \"label\": \"5 N\"\n          },\n          {\n            \"id\": \"B\",\n            \"label\": \"6 N\"\n          }\n        ]\n      }\n    ]\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             },
             {
               "name": "200 OK - Quiz Detail (Siswa, soal disembunyikan)",
@@ -7461,7 +7684,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": null\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"d01e2f3a-4b5c-6d7e-8f90-1a2b3c4d5e6f\",\n    \"title\": \"Kuis Fisika Bab 2 & 3\",\n    \"subjectId\": \"d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90\",\n    \"classId\": \"c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f\",\n    \"description\": \"Durasi pengerjaan 60 menit.\",\n    \"examType\": \"pts\",\n    \"maxScore\": null,\n    \"startTime\": \"2026-11-20T08:00:00Z\",\n    \"endTime\": \"2026-11-20T09:30:00Z\",\n    \"questionCount\": 1,\n    \"questions\": null\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
             }
           ]
         },

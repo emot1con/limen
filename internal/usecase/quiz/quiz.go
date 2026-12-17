@@ -73,6 +73,7 @@ type CreateQuizInput struct {
 	EndTime        *time.Time
 	QuestionIDs    []string
 	RemedialQuizID *string
+	MaxScore       *float64
 }
 
 type UpdateQuizInput struct {
@@ -88,6 +89,7 @@ type UpdateQuizInput struct {
 	EndTime        *time.Time
 	QuestionIDs    []string
 	RemedialQuizID *string
+	MaxScore       *float64
 }
 
 type SaveAnswerResult struct {
@@ -117,6 +119,10 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 	}
 	if input.StartTime != nil && input.EndTime != nil && !input.StartTime.Before(*input.EndTime) {
 		return quizdomain.QuizDetail{}, domain.ErrInvalid
+	}
+	maxScore, err := resolveMaxScore(input.ExamType, input.MaxScore, nil)
+	if err != nil {
+		return quizdomain.QuizDetail{}, err
 	}
 	if _, err := uc.subjects.FindByID(ctx, input.SubjectID); err != nil {
 		uc.logError(err, "quiz_create_validate_subject", logrus.Fields{"subject_id": input.SubjectID})
@@ -148,6 +154,7 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 		PublishedAt:    input.PublishedAt,
 		StartTime:      input.StartTime,
 		EndTime:        input.EndTime,
+		MaxScore:       maxScore,
 	})
 	if err != nil {
 		uc.logError(err, "quiz_create", nil)
@@ -202,6 +209,11 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 	if err := uc.validateRemedialQuiz(ctx, input.SubjectID, input.ExamType, input.RemedialQuizID, quizID); err != nil {
 		return quizdomain.QuizDetail{}, err
 	}
+	maxScore, err := resolveMaxScore(input.ExamType, input.MaxScore, quiz.MaxScore)
+	if err != nil {
+		return quizdomain.QuizDetail{}, err
+	}
+	previousMaxScore := quizMaxScore(quiz)
 	quiz.SubjectID = input.SubjectID
 	quiz.ClassID = input.ClassID
 	quiz.Title = strings.TrimSpace(input.Title)
@@ -211,6 +223,15 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 	quiz.PublishedAt = input.PublishedAt
 	quiz.StartTime = input.StartTime
 	quiz.EndTime = input.EndTime
+	quiz.MaxScore = maxScore
+	// Rescale before saving: a failed run is then redone by retrying the request,
+	// and it still sees the question set the students actually answered.
+	if newMaxScore := quizMaxScore(quiz); newMaxScore != previousMaxScore {
+		if err := uc.rescaleAttempts(ctx, quizID, newMaxScore); err != nil {
+			uc.logError(err, "quiz_update_rescale", logrus.Fields{"quiz_id": quizID})
+			return quizdomain.QuizDetail{}, err
+		}
+	}
 	if err := uc.quizzes.Update(ctx, quiz); err != nil {
 		uc.logError(err, "quiz_update", logrus.Fields{"quiz_id": quizID})
 		return quizdomain.QuizDetail{}, err
@@ -506,7 +527,7 @@ func (uc *UseCase) SubmitAttempt(ctx context.Context, attemptID, studentUserID s
 			return quizdomain.AttemptResult{}, err
 		}
 	}
-	score := percentage(sum, maxPoints)
+	score := scaledScore(sum, maxPoints, quizMaxScore(quiz))
 	now := time.Now()
 	attempt.SubmittedAt = &now
 	attempt.Score = &score
@@ -539,6 +560,11 @@ func (uc *UseCase) RegradeAttempt(ctx context.Context, attemptID string) (quizdo
 	}
 	if attempt.Status == quizdomain.QuizAttemptStatusInProgress {
 		return quizdomain.AttemptResult{}, domain.ErrConflict
+	}
+	quiz, err := uc.quizzes.FindByID(ctx, attempt.QuizID)
+	if err != nil {
+		uc.logError(err, "quiz_regrade_get_quiz", logrus.Fields{"quiz_id": attempt.QuizID})
+		return quizdomain.AttemptResult{}, err
 	}
 	qqList, err := uc.quizQs.ListByQuizID(ctx, attempt.QuizID)
 	if err != nil {
@@ -575,7 +601,7 @@ func (uc *UseCase) RegradeAttempt(ctx context.Context, attemptID string) (quizdo
 			return quizdomain.AttemptResult{}, err
 		}
 	}
-	if err := uc.recompute(ctx, attempt); err != nil {
+	if err := uc.recompute(ctx, attempt, quizMaxScore(quiz)); err != nil {
 		uc.logError(err, "quiz_regrade_recompute", logrus.Fields{"attempt_id": attemptID})
 		return quizdomain.AttemptResult{}, err
 	}
@@ -727,7 +753,7 @@ func (uc *UseCase) GradeAnswer(ctx context.Context, attemptID, answerID, graderI
 		uc.logError(err, "quiz_grade_update_answer", logrus.Fields{"answer_id": answerID})
 		return GradeResult{}, err
 	}
-	if err := uc.recompute(ctx, attempt); err != nil {
+	if err := uc.recompute(ctx, attempt, quizMaxScore(quiz)); err != nil {
 		uc.logError(err, "quiz_grade_recompute", logrus.Fields{"attempt_id": attemptID})
 		return GradeResult{}, err
 	}
@@ -840,7 +866,23 @@ func assembleResult(attempt quizdomain.Attempt, qqList []quizdomain.QuizQuestion
 	return quizdomain.AttemptResult{Attempt: attempt, EssayPending: essayPending, Answers: answers}
 }
 
-func (uc *UseCase) recompute(ctx context.Context, attempt quizdomain.QuizAttempt) error {
+func (uc *UseCase) rescaleAttempts(ctx context.Context, quizID string, maxScore float64) error {
+	attempts, err := uc.attempts.ListByQuizID(ctx, quizID)
+	if err != nil {
+		return err
+	}
+	for _, attempt := range attempts {
+		if attempt.Status == quizdomain.QuizAttemptStatusInProgress {
+			continue
+		}
+		if err := uc.recompute(ctx, attempt, maxScore); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (uc *UseCase) recompute(ctx context.Context, attempt quizdomain.QuizAttempt, maxScore float64) error {
 	qqList, err := uc.quizQs.ListByQuizID(ctx, attempt.QuizID)
 	if err != nil {
 		return err
@@ -866,7 +908,7 @@ func (uc *UseCase) recompute(ctx context.Context, attempt quizdomain.QuizAttempt
 			essayPending = true
 		}
 	}
-	score := percentage(sum, maxPoints)
+	score := scaledScore(sum, maxPoints, maxScore)
 	attempt.Score = &score
 	if essayPending || attempt.SubmittedAt == nil {
 		attempt.Status = quizdomain.QuizAttemptStatusSubmitted
@@ -972,11 +1014,40 @@ func (uc *UseCase) validateRemedialQuiz(ctx context.Context, subjectID string, e
 	return nil
 }
 
-func percentage(sum, total float64) float64 {
+func scaledScore(sum, total, maxScore float64) float64 {
 	if total <= 0 {
 		return 0
 	}
-	return math.Round(sum/total*10000) / 100
+	return math.Round(sum/total*(maxScore*100)) / 100
+}
+
+// quizMaxScore is the score a fully correct attempt gets. Only remedial quizzes can lower it.
+func quizMaxScore(quiz quizdomain.Quiz) float64 {
+	if quiz.ExamType == quizdomain.QuizExamTypeRemedial && quiz.MaxScore != nil {
+		return *quiz.MaxScore
+	}
+	return fullScore
+}
+
+// resolveMaxScore returns the max score to store. current is kept when a remedial quiz is updated without one.
+func resolveMaxScore(examType quizdomain.QuizExamType, requested, current *float64) (*float64, error) {
+	if examType != quizdomain.QuizExamTypeRemedial {
+		if requested != nil {
+			return nil, domain.ErrInvalid
+		}
+		return nil, nil
+	}
+	if requested == nil {
+		requested = current
+	}
+	if requested == nil {
+		value := fullScore
+		return &value, nil
+	}
+	if !(*requested > 0 && *requested <= fullScore) {
+		return nil, domain.ErrInvalid
+	}
+	return requested, nil
 }
 
 func questionPoints(question quizdomain.Question) float64 {

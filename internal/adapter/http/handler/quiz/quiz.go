@@ -33,6 +33,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		StartTime      *string  `json:"startTime"`
 		EndTime        *string  `json:"endTime"`
 		RemedialQuizID *string  `json:"remedialQuizId"`
+		MaxScore       *float64 `json:"maxScore"`
 		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -71,6 +72,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
+	validateMaxScore(examType, req.MaxScore, &fields)
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
@@ -92,6 +94,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		StartTime:      startTime,
 		EndTime:        endTime,
 		RemedialQuizID: req.RemedialQuizID,
+		MaxScore:       req.MaxScore,
 		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
@@ -110,6 +113,19 @@ func validateQuizSchedule(startTime, endTime *time.Time, fields *[]response.Fiel
 	}
 	if startTime != nil && endTime != nil && !startTime.Before(*endTime) {
 		*fields = append(*fields, response.FieldError{Field: "endTime", Message: "must be after startTime"})
+	}
+}
+
+func validateMaxScore(examType quizdomain.QuizExamType, maxScore *float64, fields *[]response.FieldError) {
+	if maxScore == nil {
+		return
+	}
+	if examType != quizdomain.QuizExamTypeRemedial {
+		*fields = append(*fields, response.FieldError{Field: "maxScore", Message: "only allowed for remedial quizzes"})
+		return
+	}
+	if *maxScore <= 0 || *maxScore > 100 {
+		*fields = append(*fields, response.FieldError{Field: "maxScore", Message: "must be greater than 0 and at most 100"})
 	}
 }
 
@@ -141,6 +157,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		StartTime      *string  `json:"startTime"`
 		EndTime        *string  `json:"endTime"`
 		RemedialQuizID *string  `json:"remedialQuizId"`
+		MaxScore       *float64 `json:"maxScore"`
 		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -179,6 +196,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 	if req.RemedialQuizID != nil && !common.ValidUUID(*req.RemedialQuizID) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
+	validateMaxScore(examType, req.MaxScore, &fields)
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
@@ -200,6 +218,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		StartTime:      startTime,
 		EndTime:        endTime,
 		RemedialQuizID: req.RemedialQuizID,
+		MaxScore:       req.MaxScore,
 		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
@@ -535,7 +554,7 @@ func validAttemptStatus(status quizdomain.QuizAttemptStatus) bool {
 }
 
 func quizSummaryJSON(item quizdomain.QuizSummary) gin.H {
-	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "maxScore": item.MaxScore}
 }
 
 func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
@@ -554,7 +573,7 @@ func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
 			"options":        options,
 		}
 	}
-	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "publishedAt": item.PublishedAt, "startTime": item.StartTime, "endTime": item.EndTime, "questionCount": item.QuestionCount, "questions": questions}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "maxScore": item.MaxScore, "publishedAt": item.PublishedAt, "startTime": item.StartTime, "endTime": item.EndTime, "questionCount": item.QuestionCount, "questions": questions}
 }
 
 func attemptJSON(item quizdomain.Attempt) gin.H {

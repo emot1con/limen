@@ -49,13 +49,14 @@ func (r *QueryRepository) ListQuizzes(ctx context.Context, filter quizdomain.Qui
 		Description    *string
 		ExamType       string
 		RemedialQuizID *string
+		MaxScore       *float64
 	}
-	if err := query.Select("q.id, q.title, q.subject_id, q.class_id, q.description, q.exam_type, q.remedial_quiz_id").Order("q.created_at DESC, q.id").Limit(limit).Offset(offset).Scan(&rows).Error; err != nil {
+	if err := query.Select("q.id, q.title, q.subject_id, q.class_id, q.description, q.exam_type, q.remedial_quiz_id, q.max_score").Order("q.created_at DESC, q.id").Limit(limit).Offset(offset).Scan(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	out := make([]quizdomain.QuizSummary, len(rows))
 	for i, v := range rows {
-		out[i] = quizdomain.QuizSummary{ID: v.ID, Title: v.Title, SubjectID: v.SubjectID, ClassID: v.ClassID, Description: v.Description, ExamType: quizdomain.QuizExamType(v.ExamType), RemedialQuizID: v.RemedialQuizID}
+		out[i] = quizdomain.QuizSummary{ID: v.ID, Title: v.Title, SubjectID: v.SubjectID, ClassID: v.ClassID, Description: v.Description, ExamType: quizdomain.QuizExamType(v.ExamType), RemedialQuizID: v.RemedialQuizID, MaxScore: v.MaxScore}
 	}
 	return out, total, nil
 }
@@ -72,8 +73,9 @@ func (r *QueryRepository) GetQuizDetail(ctx context.Context, quizID string) (qui
 		PublishedAt    *time.Time
 		StartTime      *time.Time
 		EndTime        *time.Time
+		MaxScore       *float64
 	}
-	err := r.db.WithContext(ctx).Table("quizzes q").Select("q.id, q.title, q.subject_id, q.class_id, q.description, q.exam_type, q.remedial_quiz_id, q.published_at, q.start_time, q.end_time").Where("q.id = ? AND q.deleted_at IS NULL", quizID).Scan(&quiz).Error
+	err := r.db.WithContext(ctx).Table("quizzes q").Select("q.id, q.title, q.subject_id, q.class_id, q.description, q.exam_type, q.remedial_quiz_id, q.published_at, q.start_time, q.end_time, q.max_score").Where("q.id = ? AND q.deleted_at IS NULL", quizID).Scan(&quiz).Error
 	if err != nil {
 		return quizdomain.QuizDetail{}, err
 	}
@@ -107,7 +109,7 @@ func (r *QueryRepository) GetQuizDetail(ctx context.Context, quizID string) (qui
 			Options:        decodeOptions(v.Options),
 		}
 	}
-	return quizdomain.QuizDetail{ID: quiz.ID, Title: quiz.Title, SubjectID: quiz.SubjectID, ClassID: quiz.ClassID, Description: quiz.Description, ExamType: quizdomain.QuizExamType(quiz.ExamType), RemedialQuizID: quiz.RemedialQuizID, PublishedAt: quiz.PublishedAt, StartTime: quiz.StartTime, EndTime: quiz.EndTime, QuestionCount: len(questions), Questions: questions}, nil
+	return quizdomain.QuizDetail{ID: quiz.ID, Title: quiz.Title, SubjectID: quiz.SubjectID, ClassID: quiz.ClassID, Description: quiz.Description, ExamType: quizdomain.QuizExamType(quiz.ExamType), RemedialQuizID: quiz.RemedialQuizID, PublishedAt: quiz.PublishedAt, StartTime: quiz.StartTime, EndTime: quiz.EndTime, QuestionCount: len(questions), Questions: questions, MaxScore: quiz.MaxScore}, nil
 }
 
 func (r *QueryRepository) ListAttempts(ctx context.Context, filter quizdomain.AttemptFilter, limit, offset int) ([]quizdomain.Attempt, int64, error) {

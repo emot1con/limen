@@ -81,6 +81,7 @@ type Quiz struct {
 	StartTime       *time.Time
 	EndTime         *time.Time
 	ScoreReleasedAt *time.Time
+	MaxScore        *float64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
@@ -134,6 +135,7 @@ type QuizSummary struct {
 	Description    *string
 	ExamType       QuizExamType
 	RemedialQuizID *string
+	MaxScore       *float64
 }
 
 type QuizFilter struct {
@@ -170,6 +172,7 @@ type QuizDetail struct {
 	EndTime        *time.Time
 	QuestionCount  int
 	Questions      []QuizQuestionDetail
+	MaxScore       *float64
 }
 
 type AttemptFilter struct {
@@ -259,6 +262,7 @@ type QuizAttemptRepository interface {
 	FindByID(context.Context, string) (QuizAttempt, error)
 	FindActive(context.Context, string, string) (QuizAttempt, error)
 	ListByQuizAndStudent(context.Context, string, string) ([]QuizAttempt, error)
+	ListByQuizID(context.Context, string) ([]QuizAttempt, error)
 	ExistsByQuizID(context.Context, string) (bool, error)
 	Update(context.Context, QuizAttempt) error
 }

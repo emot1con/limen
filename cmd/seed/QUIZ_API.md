@@ -181,7 +181,9 @@ GET /api/v1/quizzes
       "id": "uuid",
       "title": "Quiz Title",
       "subjectId": "uuid",
-      "description": "..."
+      "description": "...",
+      "examType": "remedial",
+      "maxScore": 75
     }
   ],
   "total": 1,
@@ -201,6 +203,8 @@ POST /api/v1/quizzes
   "subjectId": "uuid",
   "title": "Quiz Title (required)",
   "description": "Optional description",
+  "examType": "remedial",
+  "maxScore": 75,
   "publishedAt": "2026-11-02T10:00:00Z",
   "startTime": "2026-11-02T10:00:00Z",
   "endTime": "2026-11-02T11:00:00Z",
@@ -213,6 +217,13 @@ POST /api/v1/quizzes
 - `startTime < endTime`
 - Timestamps format RFC3339
 - `questionIds` boleh array kosong
+- `maxScore` hanya untuk `examType: "remedial"` (tipe lain: `422`). Lebih dari 0 sampai 100, default 100
+
+**Nilai maksimal remedial:**
+- Nilai attempt = poin benar / total poin × `maxScore`. Contoh `maxScore` 75 dan benar 80% → 60
+- `PUT /quizzes/:quizId` tanpa `maxScore` mempertahankan nilai lama; kirim `100` untuk mengembalikan
+- Mengubah `maxScore` menghitung ulang nilai semua attempt yang sudah dikumpulkan
+- Skor per jawaban tetap berupa poin soal
 
 **Response 201:** object `QuizDetail`
 
@@ -229,6 +240,8 @@ GET /api/v1/quizzes/:quizId
 {
   "id": "uuid",
   "title": "Quiz Title",
+  "examType": "remedial",
+  "maxScore": 75,
   "startTime": "2026-11-02T10:00:00Z",
   "endTime": "2026-11-02T11:00:00Z",
   "questions": [

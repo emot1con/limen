@@ -2353,6 +2353,13 @@ components:
         startTime: { type: string, format: date-time, nullable: true }
         endTime: { type: string, format: date-time, nullable: true }
         remedialQuizId: { type: string, format: uuid, nullable: true }
+        maxScore:
+          type: number
+          nullable: true
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 100
+          description: Hanya untuk examType remedial. Nilai attempt = poin benar / total poin x maxScore. Saat create default 100; saat update tanpa field ini nilai lama dipertahankan. Mengubahnya menghitung ulang attempt yang sudah dikumpulkan.
         questionIds:
           type: array
           items: { type: string, format: uuid }
@@ -2366,6 +2373,7 @@ components:
         description: { type: string, nullable: true }
         examType: { $ref: '#/components/schemas/QuizExamType' }
         remedialQuizId: { type: string, format: uuid, nullable: true }
+        maxScore: { type: number, nullable: true }
     QuizQuestion:
       type: object
       properties:
@@ -2389,6 +2397,7 @@ components:
         examType: { $ref: '#/components/schemas/QuizExamType' }
         startTime: { type: string, format: date-time, nullable: true }
         endTime: { type: string, format: date-time, nullable: true }
+        maxScore: { type: number, nullable: true }
         questions:
           type: array
           items: { $ref: '#/components/schemas/QuizQuestion' }

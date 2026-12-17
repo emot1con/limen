@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -188,6 +189,18 @@ func (m *attemptRepoMock) ListByQuizAndStudent(context.Context, string, string) 
 		return []quizdomain.QuizAttempt{{ID: "existing"}}, nil
 	}
 	return nil, nil
+}
+func (m *attemptRepoMock) ListByQuizID(_ context.Context, quizID string) ([]quizdomain.QuizAttempt, error) {
+	if m.listErr != nil {
+		return nil, m.listErr
+	}
+	var out []quizdomain.QuizAttempt
+	for _, item := range m.items {
+		if item.QuizID == quizID {
+			out = append(out, item)
+		}
+	}
+	return out, nil
 }
 func (m *attemptRepoMock) ExistsByQuizID(context.Context, string) (bool, error) {
 	return m.hasAttempts, nil
@@ -1204,8 +1217,8 @@ func TestHelpers(t *testing.T) {
 	if validExamType("bogus") {
 		t.Fatal("expected invalid exam type")
 	}
-	if percentage(1, 0) != 0 || percentage(1, 2) != 50 {
-		t.Fatal("unexpected percentage")
+	if scaledScore(1, 0, 100) != 0 || scaledScore(1, 2, 100) != 50 {
+		t.Fatal("unexpected scaled score")
 	}
 	if questionPoints(quizdomain.Question{}) != 1 || questionPoints(quizdomain.Question{Points: 4}) != 4 {
 		t.Fatal("unexpected question points")
@@ -1346,3 +1359,131 @@ func TestRegradeRepoErrors(t *testing.T) {
 }
 
 var _ cache.Cache = (*quizCacheMock)(nil)
+
+// seedMaxScoreQuiz prepares a scheduled quiz with five one-point questions and returns a submitter.
+func seedMaxScoreQuiz(t *testing.T, examType quizdomain.QuizExamType, maxScore *float64) (*UseCase, *quizRepoMock, *attemptRepoMock, func(correct int) quizdomain.AttemptResult) {
+	t.Helper()
+	uc, quizzes, questions, quizQuestions, attempts, answers, _ := newQuizUseCase()
+	quizzes.quizzes["quiz-1"] = quizdomain.Quiz{ID: "quiz-1", SubjectID: "subject-1", Title: "Quiz", ExamType: examType, MaxScore: maxScore, ScoreReleasedAt: timePtr(time.Now()), StartTime: timePtr(time.Now().Add(-time.Hour)), EndTime: timePtr(time.Now().Add(time.Hour))}
+	uc.banks.(*bankRepoMock).banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1", SubjectID: "subject-1"}
+	ids := []string{"q-1", "q-2", "q-3", "q-4", "q-5"}
+	for i, id := range ids {
+		questions.questions[id] = quizdomain.Question{ID: id, BankID: "bank-1", Type: quizdomain.QuestionTypeTrueFalse, Points: 1, AnswerKey: json.RawMessage(`{"correct":true}`)}
+		quizQuestions.items = append(quizQuestions.items, quizdomain.QuizQuestion{QuizID: "quiz-1", QuestionID: id, QuestionNumber: i + 1})
+	}
+	submit := func(correct int) quizdomain.AttemptResult {
+		t.Helper()
+		attempts.items["attempt-1"] = quizdomain.QuizAttempt{ID: "attempt-1", QuizID: "quiz-1", StudentUserID: "student-1", Status: quizdomain.QuizAttemptStatusInProgress}
+		for i, id := range ids {
+			value := json.RawMessage(`false`)
+			if i < correct {
+				value = json.RawMessage(`true`)
+			}
+			answers.items["attempt-1/"+id] = quizdomain.QuizAnswer{ID: "answer-" + id, AttemptID: "attempt-1", QuestionID: id, Answer: value}
+		}
+		result, err := uc.SubmitAttempt(context.Background(), "attempt-1", "student-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	return uc, quizzes, attempts, submit
+}
+
+func assertScore(t *testing.T, got *float64, want float64) {
+	t.Helper()
+	if got == nil || *got != want {
+		t.Fatalf("score = %v, want %v", got, want)
+	}
+}
+
+func TestSubmitAttemptScalesByMaxScore(t *testing.T) {
+	cases := []struct {
+		name     string
+		examType quizdomain.QuizExamType
+		maxScore *float64
+		correct  int
+		want     float64
+	}{
+		{name: "all correct", examType: quizdomain.QuizExamTypeRemedial, maxScore: floatPtr(75), correct: 5, want: 75},
+		{name: "partly correct", examType: quizdomain.QuizExamTypeRemedial, maxScore: floatPtr(75), correct: 4, want: 60},
+		{name: "remedial without max", examType: quizdomain.QuizExamTypeRemedial, correct: 4, want: 80},
+		{name: "other exam type ignores max", examType: quizdomain.QuizExamTypeMidterm, maxScore: floatPtr(75), correct: 4, want: 80},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, _, submit := seedMaxScoreQuiz(t, tc.examType, tc.maxScore)
+			assertScore(t, submit(tc.correct).Score, tc.want)
+		})
+	}
+}
+
+func TestRegradeAndGradeUseMaxScore(t *testing.T) {
+	uc, _, attempts, submit := seedMaxScoreQuiz(t, quizdomain.QuizExamTypeRemedial, floatPtr(75))
+	submit(4)
+	result, err := uc.RegradeAttempt(context.Background(), "attempt-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertScore(t, result.Score, 60)
+	correct := true
+	if _, err := uc.GradeAnswer(context.Background(), "attempt-1", "answer-q-5", "teacher-1", []string{"admin"}, GradeInput{IsCorrect: &correct}); err != nil {
+		t.Fatal(err)
+	}
+	assertScore(t, attempts.items["attempt-1"].Score, 75)
+}
+
+func updateMaxScoreInput(examType quizdomain.QuizExamType, maxScore *float64, questionIDs ...string) UpdateQuizInput {
+	return UpdateQuizInput{SubjectID: "subject-1", UserID: "teacher-1", Roles: []string{"admin"}, Title: "Quiz", ExamType: examType, MaxScore: maxScore, QuestionIDs: questionIDs}
+}
+
+func TestUpdateQuizRescalesAttempts(t *testing.T) {
+	uc, quizzes, attempts, submit := seedMaxScoreQuiz(t, quizdomain.QuizExamTypeRemedial, floatPtr(100))
+	submit(4)
+	attempts.items["attempt-2"] = quizdomain.QuizAttempt{ID: "attempt-2", QuizID: "quiz-1", Status: quizdomain.QuizAttemptStatusInProgress}
+	// Removing questions in the same request must not change what was answered.
+	if _, err := uc.UpdateQuiz(context.Background(), "quiz-1", updateMaxScoreInput(quizdomain.QuizExamTypeRemedial, floatPtr(75), "q-1")); err != nil {
+		t.Fatal(err)
+	}
+	assertScore(t, attempts.items["attempt-1"].Score, 60)
+	if attempts.items["attempt-2"].Score != nil || attempts.items["attempt-2"].Status != quizdomain.QuizAttemptStatusInProgress {
+		t.Fatalf("in-progress attempt changed: %#v", attempts.items["attempt-2"])
+	}
+	assertScore(t, quizzes.quizzes["quiz-1"].MaxScore, 75)
+}
+
+func TestUpdateQuizKeepsOrResetsMaxScore(t *testing.T) {
+	uc, quizzes, _, _ := seedMaxScoreQuiz(t, quizdomain.QuizExamTypeRemedial, floatPtr(75))
+	if _, err := uc.UpdateQuiz(context.Background(), "quiz-1", updateMaxScoreInput(quizdomain.QuizExamTypeRemedial, nil, "q-1")); err != nil {
+		t.Fatal(err)
+	}
+	assertScore(t, quizzes.quizzes["quiz-1"].MaxScore, 75)
+	if _, err := uc.UpdateQuiz(context.Background(), "quiz-1", updateMaxScoreInput(quizdomain.QuizExamTypeMidterm, nil, "q-1")); err != nil {
+		t.Fatal(err)
+	}
+	if quizzes.quizzes["quiz-1"].MaxScore != nil {
+		t.Fatalf("expected max score cleared, got %v", *quizzes.quizzes["quiz-1"].MaxScore)
+	}
+}
+
+func TestUpdateQuizDoesNotSaveMaxScoreWhenRescaleFails(t *testing.T) {
+	uc, quizzes, attempts, submit := seedMaxScoreQuiz(t, quizdomain.QuizExamTypeRemedial, floatPtr(100))
+	submit(4)
+	boom := errors.New("boom")
+	attempts.updateErr = boom
+	if _, err := uc.UpdateQuiz(context.Background(), "quiz-1", updateMaxScoreInput(quizdomain.QuizExamTypeRemedial, floatPtr(75), "q-1")); !errors.Is(err, boom) {
+		t.Fatalf("expected boom, got %v", err)
+	}
+	assertScore(t, quizzes.quizzes["quiz-1"].MaxScore, 100)
+}
+
+func TestResolveMaxScoreRejectsInvalidValues(t *testing.T) {
+	for _, value := range []float64{0, -1, 100.5, math.NaN(), math.Inf(1)} {
+		if _, err := resolveMaxScore(quizdomain.QuizExamTypeRemedial, floatPtr(value), nil); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("value %v: expected invalid, got %v", value, err)
+		}
+	}
+	if _, err := resolveMaxScore(quizdomain.QuizExamTypeMidterm, floatPtr(75), nil); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("expected invalid for non-remedial, got %v", err)
+	}
+}
