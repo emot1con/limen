@@ -184,7 +184,10 @@ done
 log "migration files copied: $added (destination $MIG_DEST)"
 export PSQL="docker exec -i $PG_CONTAINER psql -U $PGUSER_ -d $PGDB_"
 export MIGRATIONS_DIR="$MIG_DEST"
-pending="$("$HERE/migrate.sh" pending)"
+# Production already has an unrelated public.schema_migrations (numeric versions), and ~/limen/run-migrations.sh
+# records nothing, so this pipeline keeps its own table and demands a one-time, human-verified baseline.
+export MIGRATIONS_TABLE="${MIGRATIONS_TABLE:-limen_schema_migrations}" REQUIRE_BASELINE=1
+pending="$("$HERE/migrate.sh" pending)" || die "migration baseline missing: see docs/CI-CD.md, 'Baseline migrasi'"
 if [[ -n "$pending" ]]; then
   log "pending migrations: $(echo "$pending" | tr '\n' ' ')"
   dump="$STATE/backups/pre-${SHA:0:12}-$(date -u +%Y%m%dT%H%M%SZ).dump"

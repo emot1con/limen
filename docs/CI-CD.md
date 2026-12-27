@@ -47,7 +47,7 @@ Pull request tidak pernah mempublish atau men-deploy. `develop` menjalankan CI s
 | `.github/workflows/deploy.yml` | Deploy otomatis (dari CI) atau manual: deploy SHA tertentu / rollback |
 | `deploy/scripts/deploy-vps.sh` | Logika deploy di VPS |
 | `deploy/scripts/clone_container.py` | Mengkloning konfigurasi container lama ke image baru |
-| `deploy/scripts/migrate.sh` | Menjalankan migrasi `*.up.sql` (dipakai CI dan deploy; satu tabel `schema_migrations` dengan `make migrate-up`) |
+| `deploy/scripts/migrate.sh` | Menjalankan migrasi `*.up.sql` dengan tabel pencatat sendiri; mode `pending`, `apply`, `baseline`. CI memakai `schema_migrations` (sama dengan `make migrate-up`), deploy memakai `limen_schema_migrations` |
 | `.github/scripts/check-coverage.sh` | Gate coverage |
 | `.github/dependabot.yml` | Update mingguan untuk SHA action, `go.mod`, dan base image |
 
@@ -106,11 +106,27 @@ Tidak ada konfigurasi SSH server atau firewall yang diubah.
    ssh-keyscan -t ed25519 202.74.75.157     # isi ke secret VPS_KNOWN_HOSTS
    ```
 4. **Folder deploy**: `mkdir -p /home/taktix/limen` (atau folder compose yang sudah ada), set `DEPLOY_PATH` ke sana. Skrip hanya menulis di `releases/` dan `.cicd/`.
-5. **Cek baseline migrasi**. Deploy hanya menjalankan migrasi yang belum tercatat di `schema_migrations`:
+5. **Baseline migrasi (sekali, wajib)**. Di produksi `schema_migrations` sudah ada dengan kolom `version` bertipe angka (bukan format pipeline), dan `run-migrations.sh` tidak mencatat apa pun. Karena itu pipeline memakai tabel sendiri, **`limen_schema_migrations`**, dan menolak deploy sampai Anda menetapkan baseline. Tabel `schema_migrations` lama tidak disentuh.
+
+   Pertama **verifikasi** bahwa database benar-benar sudah punya migrasi 1–15 (contoh: kolom dari migrasi 12–15):
    ```sh
-   docker exec postgres psql -U <user> -d <db> -c "select count(*), max(version) from schema_migrations"
+   docker exec -i postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+   select table_name, column_name from information_schema.columns
+   where (table_name = 'quizzes' and column_name in ('exam_type','remedial_quiz_id','class_id','score_released_at'))
+      or (table_name = 'questions' and column_name = 'points')
+   order by 1, 2;
+   SQL
    ```
-   Harus ada dan sesuai isi `~/limen/migrations`. Skrip `run-migrations.sh` lama di folder itu **tidak dipakai** pipeline; pipeline mencatat ke `schema_migrations` dengan cara yang sama seperti `make migrate-up`. Jika tabel tidak ada, deploy pertama berhenti dengan aman di migrasi `000001` (transaksi dibatalkan), dan Anda perlu mengisi tabel itu dulu.
+   Harus muncul 5 baris. Kolom `max_score` (000016) dan `absent_cutoff_time` (000017) **tidak boleh** ada; kalau ada, sesuaikan angka baseline di bawah.
+
+   Lalu catat baseline (tidak menjalankan SQL apa pun, hanya mencatat):
+   ```sh
+   cd ~/limen/releases/<sha-terbaru>        # folder hasil upload deploy terakhir
+   PSQL="docker exec -i postgres psql -U $(docker exec app printenv POSTGRES_USER) -d $(docker exec app printenv POSTGRES_DB)" \
+   MIGRATIONS_DIR=~/limen/migrations MIGRATIONS_TABLE=limen_schema_migrations \
+   deploy/scripts/migrate.sh baseline 000015
+   ```
+   Setelah itu deploy hanya menjalankan migrasi di atas 000015.
 6. **Container `app` harus sudah ada** dan mempublish `127.0.0.1:8070`. Env `APP_PORT` di dalamnya (port internal) dipakai cek `/health`.
 7. **Package GHCR**: setelah publish pertama, buka package → *Package settings* → pastikan repo ini punya akses *Read*. Jika `docker pull` di VPS ditolak, buat PAT `read:packages` dan simpan sebagai `GHCR_TOKEN`.
 8. **Deploy pertama berpindah sumber image** dari `numpyh/limen` (Docker Hub) ke `ghcr.io/...`. Config container (env, volume, network) ikut terbawa.
