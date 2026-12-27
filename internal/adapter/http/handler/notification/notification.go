@@ -1,8 +1,8 @@
 package notification
 
 import (
-	"limen/internal/adapter/http/handler/common"
 	"encoding/json"
+	"limen/internal/adapter/http/handler/common"
 	"net/http"
 
 	"github.com/gin-gonic/gin"

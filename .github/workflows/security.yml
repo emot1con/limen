@@ -1,0 +1,130 @@
+name: Security
+
+# Called by ci.yml for every PR and push, so the deploy gate includes it.
+# Also runs weekly on main: new advisories appear without any code change.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0          # scan history, not just the tip
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Organisation-owned repositories also need a GITLEAKS_LICENSE secret; personal ones do not.
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  govulncheck:
+    name: Go vulnerability scan (govulncheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Findings are always reported. They only block when the repository variable
+    # GO_VULNS_BLOCKING is "true" (see docs/CI-CD.md: several findings are fixed only in Go 1.26.x).
+    continue-on-error: ${{ vars.GO_VULNS_BLOCKING != 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: govulncheck
+        run: |
+          set -o pipefail
+          go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./... | tee govulncheck.txt || rc=$?
+          {
+            echo "### govulncheck"
+            echo "Blocking: ${{ vars.GO_VULNS_BLOCKING == 'true' }}"
+            echo '```'; grep -E '^(Vulnerability #|    Found in|    Fixed in|Your code is affected)' govulncheck.txt | head -60; echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit "${rc:-0}"
+
+  trivy-fs:
+    name: Dependency, secret and Dockerfile scan (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Secrets and Dockerfile misconfiguration (blocks)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret,misconfig
+          severity: HIGH,CRITICAL
+          skip-dirs: .git
+          format: table
+          exit-code: "1"
+      - name: Vulnerable dependencies in go.mod (blocks only if GO_VULNS_BLOCKING=true)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          skip-dirs: .git
+          format: table
+          exit-code: ${{ vars.GO_VULNS_BLOCKING == 'true' && '1' || '0' }}
+          skip-setup-trivy: true
+
+  codeql:
+    name: CodeQL (Go)
+    # Needs GitHub code scanning: free on public repositories, GitHub Advanced Security on private ones.
+    # Set the repository variable DISABLE_GHAS_CHECKS=true to skip it (and dependency review) otherwise.
+    if: vars.DISABLE_GHAS_CHECKS != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          languages: go
+          build-mode: autobuild
+      - uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          category: /language:go
+
+  dependency-review:
+    name: Dependency review (pull requests)
+    if: github.event_name == 'pull_request' && vars.DISABLE_GHAS_CHECKS != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never

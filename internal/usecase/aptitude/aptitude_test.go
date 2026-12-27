@@ -86,8 +86,10 @@ func (m *mockPassingGradeRepo) List(_ context.Context, filter counselingdomain.P
 	}
 	return list, int64(len(list)), nil
 }
-func (m *mockPassingGradeRepo) Update(context.Context, counselingdomain.PassingGrade) error { return nil }
-func (m *mockPassingGradeRepo) Delete(context.Context, string) error                        { return nil }
+func (m *mockPassingGradeRepo) Update(context.Context, counselingdomain.PassingGrade) error {
+	return nil
+}
+func (m *mockPassingGradeRepo) Delete(context.Context, string) error { return nil }
 
 type mockStudentRepo struct {
 	students map[string]academicdomain.Student

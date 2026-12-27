@@ -1,0 +1,287 @@
+name: CI
+
+# One pipeline, strictly ordered:
+#   quality + security + unit + integration + build  ->  ci-passed  ->  publish image (main only)  ->  deploy (main only)
+# Nothing is published or deployed unless every check above it is green.
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR replaces the older run. Pushes to main are queued, never cancelled,
+# so a publish/deploy that already started is not killed halfway.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Repository variable COVERAGE_THRESHOLD (Settings > Secrets and variables > Actions > Variables).
+  # Whole-repo statement coverage is ~41% unit / ~44% with integration tests; raise it as legacy code gets tests.
+  COVERAGE_THRESHOLD: ${{ vars.COVERAGE_THRESHOLD || '40' }}
+
+jobs:
+  quality:
+    name: Code quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Formatting (gofmt)
+        run: |
+          unformatted="$(gofmt -l cmd internal)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files are not gofmt-formatted:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: Dependency consistency (go.mod / go.sum)
+        run: |
+          go mod verify
+          go mod tidy -diff
+
+      - name: Type check and compile everything
+        run: go build ./...
+
+      - name: Static analysis (go vet)
+        run: go vet ./...
+
+      - name: Linting (staticcheck)
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 ./...
+
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -S warning deploy/scripts/*.sh .github/scripts/*.sh
+
+      - name: Python helper compiles
+        run: python3 -m py_compile deploy/scripts/clone_container.py
+
+  security:
+    name: Security
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      pull-requests: read
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Test with race detector and coverage
+        # Database tests skip themselves when LIMEN_TEST_DSN is unset, so this job needs no services.
+        run: |
+          go test ./... -race -count=1 -covermode=atomic \
+            -coverprofile=coverage-unit.out -coverpkg=./internal/...,./cmd/...
+      - name: Enforce coverage threshold
+        run: |
+          printf '### Coverage\n| Suite | Total | Required |\n|---|---|---|\n' >>"$GITHUB_STEP_SUMMARY"
+          .github/scripts/check-coverage.sh coverage-unit.out "$COVERAGE_THRESHOLD" "unit"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-unit
+          path: coverage-unit.out
+          if-no-files-found: ignore
+          retention-days: 14
+
+  integration:
+    name: Integration tests (PostgreSQL + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:15.15-trixie   # same major/minor as production
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: limen_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d limen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      PGPASSWORD: ci-only-not-a-secret
+      # Hard-coded loopback DSN: this job cannot reach any real database, and it uses no repository secrets.
+      LIMEN_TEST_DSN: host=127.0.0.1 port=5432 user=ci password=ci-only-not-a-secret dbname=limen_test sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Wait for services
+        run: |
+          # Actions already waits for the service health checks; this proves they answer from the runner.
+          for _ in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5432 -U ci -d limen_test -q && break; sleep 2; done
+          pg_isready -h 127.0.0.1 -p 5432 -U ci -d limen_test
+          docker run --rm --network host redis:7.4-alpine redis-cli -h 127.0.0.1 ping | grep -q PONG
+
+      - name: Apply migrations
+        env:
+          PSQL: psql -h 127.0.0.1 -p 5432 -U ci -d limen_test
+        run: |
+          deploy/scripts/migrate.sh apply
+          echo "pending after apply: $(deploy/scripts/migrate.sh pending | wc -l)"
+
+      - name: Run all tests including database integration tests
+        run: |
+          go test ./... -race -count=1 -covermode=atomic \
+            -coverprofile=coverage-integration.out -coverpkg=./internal/...,./cmd/...
+      - name: Enforce coverage threshold (unit + integration)
+        run: |
+          printf '### Coverage\n| Suite | Total | Required |\n|---|---|---|\n' >>"$GITHUB_STEP_SUMMARY"
+          .github/scripts/check-coverage.sh coverage-integration.out "$COVERAGE_THRESHOLD" "unit + integration"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-integration
+          path: coverage-integration.out
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build:
+    name: Build and container smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:15.15-trixie
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: limen_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d limen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Compile production binaries (same flags as the Dockerfile)
+        run: |
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$RUNNER_TEMP/api" ./cmd/api
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$RUNNER_TEMP/seed" ./cmd/seed
+          ls -l "$RUNNER_TEMP/api" "$RUNNER_TEMP/seed"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the production image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          provenance: false
+          tags: limen-ci:smoke
+          cache-from: type=gha,scope=limen-image
+          cache-to: type=gha,scope=limen-image,mode=max
+
+      - name: Prepare schema for the smoke test
+        env:
+          PSQL: psql -h 127.0.0.1 -p 5432 -U ci -d limen_test
+          PGPASSWORD: ci-only-not-a-secret
+        run: |
+          for _ in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5432 -U ci -d limen_test -q && break; sleep 2; done
+          deploy/scripts/migrate.sh apply
+
+      - name: Start the container and check /health
+        run: |
+          docker run -d --name limen-smoke --network host \
+            -e APP_ENV=production -e APP_PORT=18080 \
+            -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_PORT=5432 -e POSTGRES_USER=ci \
+            -e POSTGRES_PASSWORD=ci-only-not-a-secret -e POSTGRES_DB=limen_test -e POSTGRES_SSLMODE=disable \
+            -e REDIS_HOST=127.0.0.1 -e REDIS_PORT=6379 \
+            limen-ci:smoke
+          ok=0
+          for _ in $(seq 1 30); do
+            body="$(curl -fsS --max-time 3 http://127.0.0.1:18080/health 2>/dev/null || true)"
+            if [[ "$body" == *'"postgres":"ok"'* && "$body" == *'"redis":"ok"'* ]]; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then echo "::error::/health did not report postgres+redis ok"; docker logs limen-smoke | tail -50; exit 1; fi
+          echo "/health: $body"
+          # the image's own HEALTHCHECK must agree
+          for _ in $(seq 1 20); do
+            st="$(docker inspect -f '{{.State.Health.Status}}' limen-smoke)"; [ "$st" = healthy ] && break; sleep 3
+          done
+          echo "container health: $st"; [ "$st" = healthy ]
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs limen-smoke 2>&1 | tail -80 || true
+      - name: Remove smoke container
+        if: always()
+        run: docker rm -f limen-smoke >/dev/null 2>&1 || true
+
+  ci-passed:
+    name: All CI checks passed
+    if: always()
+    needs: [quality, security, unit, integration, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every upstream job to be green
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' >/dev/null
+
+  publish:
+    name: Publish image
+    # Only a push to main publishes. Pull requests (including from forks) and develop never do.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci-passed
+    uses: ./.github/workflows/publish-image.yml
+    permissions:
+      contents: write   # creates the vX.Y release tag
+      packages: write   # pushes to GHCR
+
+  deploy:
+    name: Deploy to VPS
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      sha: ${{ github.sha }}
+      version: ${{ needs.publish.outputs.version }}
+      image: ${{ needs.publish.outputs.image }}
+    secrets: inherit

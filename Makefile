@@ -234,7 +234,7 @@ TEST_PG_CONTAINER ?= limen-test-pg
 TEST_PG_PORT ?= 54329
 test-integration:
 	@docker rm -f $(TEST_PG_CONTAINER) >/dev/null 2>&1 || true
-	@docker run -d --rm --name $(TEST_PG_CONTAINER) -e POSTGRES_PASSWORD=t -e POSTGRES_DB=t -p $(TEST_PG_PORT):5432 postgres:17-alpine >/dev/null
+	@docker run -d --rm --name $(TEST_PG_CONTAINER) -e POSTGRES_PASSWORD=t -e POSTGRES_DB=t -p $(TEST_PG_PORT):5432 postgres:15.15-trixie >/dev/null
 	@for i in $$(seq 1 40); do docker exec $(TEST_PG_CONTAINER) pg_isready -U postgres -d t -q 2>/dev/null && break; sleep 1; done; sleep 3
 	@for f in $$(ls migrations/*.up.sql | sort); do docker exec -i $(TEST_PG_CONTAINER) psql -U postgres -d t -v ON_ERROR_STOP=1 -q < $$f >/dev/null || { echo "migration failed: $$f"; docker stop $(TEST_PG_CONTAINER) >/dev/null; exit 1; }; done
 	@LIMEN_TEST_DSN="host=127.0.0.1 port=$(TEST_PG_PORT) user=postgres password=t dbname=t sslmode=disable" \

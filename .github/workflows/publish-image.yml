@@ -1,0 +1,194 @@
+name: Publish image
+
+# Builds the production image, scans it, and only then pushes it to GHCR.
+# Called by ci.yml after every check passed on a push to main. Never triggered by pull requests.
+#
+# Tags pushed:
+#   <full commit sha>   the immutable identifier deploys use
+#   vN.M                human-readable release number, +1 on every publish (see "Next version")
+# There is deliberately no "latest" tag.
+
+on:
+  workflow_call:
+    outputs:
+      sha:
+        description: Full commit SHA of the published image
+        value: ${{ jobs.publish.outputs.sha }}
+      image:
+        description: Image repository (without tag)
+        value: ${{ jobs.publish.outputs.image }}
+      version:
+        description: Release version, for example v1.10
+        value: ${{ jobs.publish.outputs.version }}
+      digest:
+        description: Image digest
+        value: ${{ jobs.publish.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, scan, push
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # push the release tag
+      packages: write   # push to GHCR
+    outputs:
+      sha: ${{ github.sha }}
+      image: ${{ steps.meta.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - name: Refuse anything but main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::images are only published from main (got $GITHUB_REF)"; exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Next version and image name
+        id: meta
+        env:
+          GHCR_IMAGE: ${{ vars.GHCR_IMAGE }}
+          # The VPS currently runs v1.9. The first publish becomes v1.10 and every later one adds 1.
+          # Change VERSION_PREFIX (for example "v2.") or VERSION_BASELINE (repository variables) to move the line.
+          VERSION_PREFIX: ${{ vars.VERSION_PREFIX || 'v1.' }}
+          VERSION_BASELINE: ${{ vars.VERSION_BASELINE || '9' }}
+        run: |
+          set -euo pipefail
+          image="${GHCR_IMAGE:-ghcr.io/${GITHUB_REPOSITORY}}"
+          image="${image,,}"                       # registries require lowercase
+          [[ "$image" =~ ^ghcr\.io/[a-z0-9._-]+(/[a-z0-9._-]+)+$ ]] || { echo "::error::invalid GHCR_IMAGE: $image"; exit 1; }
+          [[ "$VERSION_BASELINE" =~ ^[0-9]+$ ]] || { echo "::error::VERSION_BASELINE must be a number"; exit 1; }
+
+          re="^${VERSION_PREFIX//./\\.}[0-9]+\$"
+          version="$(git tag --points-at "$GITHUB_SHA" | grep -E "$re" | sort -V | tail -n1 || true)"   # re-run of the same commit keeps its number
+          if [ -z "$version" ]; then
+            max="$(git tag -l "${VERSION_PREFIX}*" | grep -E "$re" | sed "s/^${VERSION_PREFIX//./\\.}//" | sort -n | tail -n1 || true)"
+            max="${max:-0}"
+            (( max < VERSION_BASELINE )) && max="$VERSION_BASELINE"
+            version="${VERSION_PREFIX}$((max + 1))"
+          fi
+          {
+            echo "image=$image"
+            echo "version=$version"
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >>"$GITHUB_OUTPUT"
+          echo "Publishing $image:$GITHUB_SHA as $version"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 1) Build into the local daemon (no attestations possible there) and scan BEFORE anything is pushed.
+      - name: Build image for scanning
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          provenance: false
+          tags: limen-scan:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=limen-image
+          cache-to: type=gha,scope=limen-image,mode=max
+
+      - name: Trivy image scan - OS packages and secrets (blocks)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: limen-scan:${{ github.sha }}
+          scanners: vuln,secret
+          vuln-type: os
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      # Go standard library / module findings. Several are fixed only in Go 1.26.x, so these are always
+      # reported but only block when the repository variable GO_VULNS_BLOCKING is "true" (docs/CI-CD.md).
+      - name: Trivy image scan - Go libraries (blocks only if GO_VULNS_BLOCKING=true)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: limen-scan:${{ github.sha }}
+          scanners: vuln
+          vuln-type: library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: ${{ vars.GO_VULNS_BLOCKING == 'true' && '1' || '0' }}
+          skip-setup-trivy: true
+
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: limen-scan:${{ github.sha }}
+          format: cyclonedx
+          output: sbom.cdx.json
+          skip-setup-trivy: true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom.cdx.json
+          retention-days: 90
+
+      # 2) Same build (layers come from cache), now with provenance + SBOM attestations, pushed.
+      - name: Push image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=limen-image
+
+      - name: Tag the release in git
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            [ "$(git rev-list -n1 "$VERSION")" = "$GITHUB_SHA" ] || { echo "::error::tag $VERSION already points at another commit"; exit 1; }
+            echo "tag $VERSION already exists for this commit"
+          else
+            git tag "$VERSION" "$GITHUB_SHA"
+            git push origin "refs/tags/$VERSION"
+          fi
+
+      - name: Summary
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Image published"
+            echo "- Deploy identifier: \`$IMAGE:$GITHUB_SHA\`"
+            echo "- Version: \`$VERSION\`"
+            echo "- Digest: \`$DIGEST\`"
+            echo "- Provenance and SBOM attestations attached; CycloneDX SBOM uploaded as an artifact."
+          } >>"$GITHUB_STEP_SUMMARY"

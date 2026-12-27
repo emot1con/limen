@@ -1,9 +1,9 @@
 package academic
 
 import (
-	"limen/internal/adapter/http/handler/common"
 	"encoding/json"
 	"fmt"
+	"limen/internal/adapter/http/handler/common"
 	"net/http"
 	"strings"
 

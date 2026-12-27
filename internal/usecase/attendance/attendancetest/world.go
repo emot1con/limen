@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"sync"
 	"time"
 
 	"limen/internal/domain"
@@ -23,8 +22,6 @@ const day = "2006-01-02"
 
 // World is the shared in-memory state behind every fake repository.
 type World struct {
-	mu sync.Mutex
-
 	Now         time.Time
 	Settings    settingsuc.Output
 	Users       map[string]userdomain.User
