@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"limen/internal/adapter/http/handler/common"
+	"limen/internal/adapter/http/middleware"
 	"limen/internal/adapter/http/response"
 	"limen/internal/domain"
 	fingerprintdomain "limen/internal/domain/fingerprint"
@@ -38,7 +41,9 @@ func (h *FingerprintHandler) Identify(c *gin.Context) {
 	if !validFingerprintSize(c, len(template)) {
 		return
 	}
-	response, err := h.fingerprints.Identify(c.Request.Context(), template, correlationID(c))
+	deviceID, _ := middleware.GetDeviceID(c)
+	meta := fingerprintuc.ScanMeta{DeviceID: deviceID, ReceivedAt: middleware.GetReceivedAt(c)}
+	response, err := h.fingerprints.Identify(c.Request.Context(), template, correlationID(c), meta)
 	writeGatewayResponse(c, response, err)
 }
 
@@ -97,6 +102,7 @@ func (h *FingerprintHandler) Stream(c *gin.Context) {
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.Header().Set("Connection", "keep-alive")
+	c.Writer.Header().Set("X-Accel-Buffering", "no")
 	c.Writer.WriteHeader(http.StatusOK)
 	flusher, _ := c.Writer.(http.Flusher)
 	flush := func() {
@@ -175,7 +181,7 @@ func writeGatewayResponse(c *gin.Context, upstream fingerprintdomain.Response, e
 		upstream.Status = http.StatusOK
 	}
 	if upstream.Status >= http.StatusBadRequest {
-		response.WriteError(c, upstream.Status, "UPSTREAM_ERROR", "Fingerprint service menolak permintaan.")
+		response.WriteError(c, upstream.Status, upstreamErrorCode(upstream.Body), "Fingerprint service menolak permintaan.")
 		return
 	}
 	if upstream.Body == nil {
@@ -215,4 +221,46 @@ func writeSSE(w io.Writer, result map[string]any) {
 	_, _ = io.WriteString(w, "data: ")
 	_, _ = w.Write(payload)
 	_, _ = io.WriteString(w, "\n\n")
+}
+
+// upstreamErrorCode relays error.code from the .NET service ({"error":{"code":...}}).
+func upstreamErrorCode(body any) string {
+	if m, ok := body.(map[string]any); ok {
+		if e, ok := m["error"].(map[string]any); ok {
+			if code, ok := e["code"].(string); ok && code != "" {
+				return code
+			}
+		}
+	}
+	return "UPSTREAM_ERROR"
+}
+
+func (h *FingerprintHandler) Subject(c *gin.Context) {
+	userID := c.Param("userId")
+	if !common.ValidUUID(userID) {
+		common.UUIDError(c, "userId")
+		return
+	}
+	items, err := h.fingerprints.Templates(c.Request.Context(), userID)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	if items == nil {
+		items = []fingerprintdomain.TemplateInfo{}
+	}
+	response.WriteOK(c, gin.H{"userId": userID, "templateCount": len(items), "templates": items})
+}
+
+func (h *FingerprintHandler) DeleteTemplate(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "id", Message: "must be a positive integer"})
+		return
+	}
+	if err := h.fingerprints.DeleteTemplate(c.Request.Context(), id); err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteNoContent(c)
 }

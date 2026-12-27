@@ -6,6 +6,7 @@ import (
 	"limen/internal/adapter/http/handler/aptitude"
 	"limen/internal/adapter/http/handler/assessment"
 	"limen/internal/adapter/http/handler/assignment"
+	attendancehandler "limen/internal/adapter/http/handler/attendance"
 	authhandler "limen/internal/adapter/http/handler/auth"
 	"limen/internal/adapter/http/handler/counseling"
 	"limen/internal/adapter/http/handler/fingerprint"
@@ -274,13 +275,34 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	authWrite.POST("/notifications", authMiddleware.RequireRole(), writeLimiter, notificationHandler.Create)
 	authWrite.POST("/notifications/:notificationId/read", writeLimiter, notificationHandler.MarkRead)
 
-	fingerprintHandler := fingerprint.NewFingerprintHandler(fingerprintuc.NewUseCase(
+	attendanceUC := NewAttendanceUseCase(postgresDB, cfg, cacheClient, logger)
+	fingerprintUC := fingerprintuc.NewUseCase(
 		fingerprintGateway,
 		postgresfingerprint.NewIdentificationRepository(postgresDB),
 		userRepo,
+		attendanceUC,
 		logger,
-	))
-	v1.POST("/fingerprint/identify", fingerprintHandler.Identify)
+	)
+	fingerprintUC.SetTemplates(postgresfingerprint.NewTemplateRepository(postgresDB))
+	fingerprintHandler := fingerprint.NewFingerprintHandler(fingerprintUC)
+	v1.POST("/fingerprint/identify", middleware.DeviceAuth(deviceRepo, logger), middleware.DeviceRateLimiter(redisClient, middleware.CustomRateLimiter(30, 2)), fingerprintHandler.Identify)
+	adminRead.GET("/fingerprint/subjects/:userId", sensitiveReadLimiter, fingerprintHandler.Subject)
+	adminWrite.DELETE("/fingerprint/templates/:id", writeLimiter, fingerprintHandler.DeleteTemplate)
+	adminWrite.POST("/devices/:deviceId/rotate-key", writeLimiter, adminHandler.RotateDeviceKey)
+
+	attHandler := attendancehandler.NewHandler(attendanceUC, postgresattendance.NewHolidayRepository(postgresDB))
+	classTeacherRead := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireRole("admin", "guru_wali"))
+	classTeacherWrite := v1.Group("", authMiddleware.Authenticate(), authMiddleware.RequireCSRF(), authMiddleware.RequireRole("admin", "guru_wali"))
+	authRead.GET("/attendance/records", sensitiveReadLimiter, attHandler.List)
+	authRead.GET("/attendance/records/:recordId", sensitiveReadLimiter, attHandler.Get)
+	classTeacherWrite.PUT("/attendance/records/:userId/:date", writeLimiter, attHandler.Fill)
+	classTeacherRead.GET("/attendance/corrections", sensitiveReadLimiter, attHandler.ListCorrections)
+	classTeacherWrite.POST("/attendance/corrections", writeLimiter, attHandler.CreateCorrection)
+	adminWrite.POST("/attendance/corrections/:correctionId/approve", writeLimiter, attHandler.Approve)
+	adminWrite.POST("/attendance/corrections/:correctionId/reject", writeLimiter, attHandler.Reject)
+	adminRead.GET("/school-holidays", masterReadLimiter, attHandler.ListHolidays)
+	adminWrite.POST("/school-holidays", writeLimiter, attHandler.CreateHoliday)
+	adminWrite.DELETE("/school-holidays/:date", writeLimiter, attHandler.DeleteHoliday)
 	adminWrite.POST("/fingerprint/enroll", fingerprintHandler.Enroll)
 	adminWrite.POST("/fingerprint/enroll/raw", fingerprintHandler.EnrollRaw)
 	adminRead.GET("/fingerprint/latest", fingerprintHandler.Latest)

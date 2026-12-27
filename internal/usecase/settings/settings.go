@@ -30,6 +30,7 @@ type Output struct {
 	FirstEntryTime       string
 	Timezone             string
 	LateToleranceMinutes int
+	AbsentCutoffTime     string
 	UpdatedBy            *string
 	UpdatedAt            time.Time
 }
@@ -37,6 +38,7 @@ type Output struct {
 type UpdateInput struct {
 	FirstEntryTime       string
 	LateToleranceMinutes *int
+	AbsentCutoffTime     string
 	UpdatedBy            string
 }
 
@@ -86,6 +88,16 @@ func (uc *UseCase) Update(ctx context.Context, input UpdateInput) (Output, error
 		}
 		settings.LateToleranceMinutes = *input.LateToleranceMinutes
 	}
+	if input.AbsentCutoffTime != "" {
+		cutoff, err := time.Parse("15:04", input.AbsentCutoffTime)
+		if err != nil || !cutoff.After(entry) {
+			return Output{}, domain.ErrInvalid
+		}
+		settings.AbsentCutoffTime = cutoff
+	}
+	if !settings.AbsentCutoffTime.IsZero() && !settings.AbsentCutoffTime.After(entry) {
+		return Output{}, domain.ErrInvalid
+	}
 	settings.UpdatedBy = &input.UpdatedBy
 	settings.UpdatedAt = uc.now()
 	if err := uc.repo.Update(ctx, settings); err != nil {
@@ -116,7 +128,7 @@ func (uc *UseCase) ensure(ctx context.Context) (attendancedomain.SchoolSettings,
 		return attendancedomain.SchoolSettings{}, err
 	}
 	entry, _ := time.Parse("15:04", "07:00")
-	created := attendancedomain.SchoolSettings{ID: 1, FirstEntryTime: entry, Timezone: "Asia/Jakarta", LateToleranceMinutes: 0, UpdatedAt: uc.now()}
+	created := attendancedomain.SchoolSettings{ID: 1, FirstEntryTime: entry, Timezone: "Asia/Jakarta", LateToleranceMinutes: 0, AbsentCutoffTime: cutoffDefault(), UpdatedAt: uc.now()}
 	if err := uc.repo.Create(ctx, created); err != nil {
 		settings, getErr := uc.repo.Get(ctx)
 		if getErr == nil {
@@ -140,7 +152,13 @@ func toOutput(settings attendancedomain.SchoolSettings) Output {
 		FirstEntryTime:       settings.FirstEntryTime.Format("15:04"),
 		Timezone:             settings.Timezone,
 		LateToleranceMinutes: settings.LateToleranceMinutes,
+		AbsentCutoffTime:     settings.AbsentCutoffTime.Format("15:04"),
 		UpdatedBy:            settings.UpdatedBy,
 		UpdatedAt:            settings.UpdatedAt,
 	}
+}
+
+func cutoffDefault() time.Time {
+	t, _ := time.Parse("15:04", "15:00")
+	return t
 }

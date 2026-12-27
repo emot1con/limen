@@ -64,6 +64,22 @@ func (r *DeviceRepository) FindByID(ctx context.Context, id string) (attendanced
 	return r.toDomain(model), nil
 }
 
+func (r *DeviceRepository) FindByCredentialRef(ctx context.Context, ref string) (attendancedomain.Device, error) {
+	var model deviceModel
+	err := r.db.WithContext(ctx).First(&model, "credential_ref = ?", ref).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return attendancedomain.Device{}, domain.ErrNotFound
+		}
+		return attendancedomain.Device{}, err
+	}
+	return r.toDomain(model), nil
+}
+
+func (r *DeviceRepository) TouchLastSeen(ctx context.Context, id string, at time.Time) error {
+	return r.db.WithContext(ctx).Model(&deviceModel{}).Where("id = ?", id).UpdateColumn("last_seen_at", at).Error
+}
+
 func (r *DeviceRepository) Update(ctx context.Context, device attendancedomain.Device) error {
 	result := r.db.WithContext(ctx).Model(&deviceModel{}).Where("id = ?", device.ID).Updates(map[string]interface{}{
 		"name":           device.Name,

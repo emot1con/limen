@@ -39,6 +39,7 @@ func (h *AdminHandler) UpdateSettings(c *gin.Context) {
 	var req struct {
 		FirstEntryTime       string `json:"firstEntryTime"`
 		LateToleranceMinutes *int   `json:"lateToleranceMinutes"`
+		AbsentCutoffTime     string `json:"absentCutoffTime"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "request", Message: "invalid request body"})
@@ -56,7 +57,7 @@ func (h *AdminHandler) UpdateSettings(c *gin.Context) {
 		return
 	}
 	actor, _ := middleware.GetUserID(c)
-	out, err := h.settings.Update(c.Request.Context(), settingsuc.UpdateInput{FirstEntryTime: req.FirstEntryTime, LateToleranceMinutes: req.LateToleranceMinutes, UpdatedBy: actor})
+	out, err := h.settings.Update(c.Request.Context(), settingsuc.UpdateInput{FirstEntryTime: req.FirstEntryTime, LateToleranceMinutes: req.LateToleranceMinutes, AbsentCutoffTime: req.AbsentCutoffTime, UpdatedBy: actor})
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalid) {
 			response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "firstEntryTime", Message: "must be HH:mm"})
@@ -160,6 +161,21 @@ func (h *AdminHandler) UpdateDevice(c *gin.Context) {
 		return
 	}
 	response.WriteOK(c, deviceJSON(out))
+}
+
+func (h *AdminHandler) RotateDeviceKey(c *gin.Context) {
+	if !common.ValidUUID(c.Param("deviceId")) {
+		common.UUIDError(c, "deviceId")
+		return
+	}
+	out, key, err := h.devices.RotateKey(c.Request.Context(), c.Param("deviceId"))
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	body := deviceJSON(out)
+	body["deviceKey"] = key
+	response.WriteOK(c, body)
 }
 
 func (h *AdminHandler) DeleteDevice(c *gin.Context) {
@@ -306,7 +322,7 @@ func (h *AdminHandler) UpdateUser(c *gin.Context) {
 }
 
 func settingsJSON(out settingsuc.Output) gin.H {
-	return gin.H{"id": out.ID, "firstEntryTime": out.FirstEntryTime, "timezone": out.Timezone, "lateToleranceMinutes": out.LateToleranceMinutes, "updatedBy": out.UpdatedBy, "updatedAt": out.UpdatedAt}
+	return gin.H{"id": out.ID, "firstEntryTime": out.FirstEntryTime, "timezone": out.Timezone, "lateToleranceMinutes": out.LateToleranceMinutes, "absentCutoffTime": out.AbsentCutoffTime, "updatedBy": out.UpdatedBy, "updatedAt": out.UpdatedAt}
 }
 
 func deviceJSON(item deviceuc.Device) gin.H {

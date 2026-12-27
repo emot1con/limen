@@ -77,7 +77,7 @@ func setupFingerprintUseCase() (*UseCase, *mockGateway, *mockFingerprintRepo, *m
 	userRepo := &mockUserRepo{users: make(map[string]userdomain.User)}
 	logger := logrus.New()
 	logger.SetLevel(logrus.PanicLevel)
-	uc := NewUseCase(gw, repo, userRepo, logger)
+	uc := NewUseCase(gw, repo, userRepo, nil, logger)
 	return uc, gw, repo, userRepo
 }
 
@@ -85,7 +85,7 @@ func TestFingerprint_Identify(t *testing.T) {
 	uc, gw, repo, userRepo := setupFingerprintUseCase()
 
 	// Invalid template length
-	_, err := uc.Identify(context.Background(), []byte("short"), "req-1")
+	_, err := uc.Identify(context.Background(), []byte("short"), "req-1", ScanMeta{})
 	if !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("expected ErrInvalid for wrong template size, got %v", err)
 	}
@@ -106,7 +106,7 @@ func TestFingerprint_Identify(t *testing.T) {
 		},
 	}
 
-	resp, err := uc.Identify(context.Background(), validTemplate, "req-1")
+	resp, err := uc.Identify(context.Background(), validTemplate, "req-1", ScanMeta{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

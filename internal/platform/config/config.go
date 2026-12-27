@@ -31,6 +31,8 @@ type Config struct {
 	FingerprintServiceURL  string
 	FingerprintAPIKey      string
 	CorsAllowedOrigins     []string
+	AttendanceFromScan     bool
+	AttendanceStartDate    string
 	CacheEnabled           bool
 	CacheKeyPrefix         string
 	CacheTTLSchoolSettings time.Duration
@@ -63,6 +65,8 @@ func LoadConfig() (*Config, error) {
 		FingerprintServiceURL:  getEnv("FINGERPRINT_SERVICE_URL", "http://localhost:5001"),
 		FingerprintAPIKey:      firstNonEmpty(getEnv("FINGERPRINT_API_KEY", ""), getEnv("ApiKey__Value", "")),
 		CorsAllowedOrigins:     getEnvList("CORS_ALLOWED_ORIGINS", []string{"http://localhost:3000"}),
+		AttendanceFromScan:     getEnvBool("ATTENDANCE_FROM_SCAN", false),
+		AttendanceStartDate:    getEnv("ATTENDANCE_START_DATE", ""),
 		CacheEnabled:           getEnvBool("CACHE_ENABLED", true),
 		CacheKeyPrefix:         getEnv("CACHE_KEY_PREFIX", "limen:cache"),
 		CacheTTLSchoolSettings: getEnvDuration("CACHE_TTL_SCHOOL_SETTINGS", time.Hour),

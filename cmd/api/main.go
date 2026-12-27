@@ -88,6 +88,8 @@ func run() error {
 
 	appRouter := router.New(postgresDB, redisClient, cacheClient, cfg, logger, fingerprintadapter.NewClient(cfg.FingerprintServiceURL, cfg.FingerprintAPIKey))
 
+	router.StartAbsenteeJob(ctx, postgresDB, cfg, cacheClient, logger)
+
 	appRouter.GET("/health", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 		defer cancel()

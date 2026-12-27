@@ -16,6 +16,7 @@ type schoolSettingsModel struct {
 	FirstEntryTime       string    `gorm:"column:first_entry_time"`
 	Timezone             string    `gorm:"column:timezone"`
 	LateToleranceMinutes int       `gorm:"column:late_tolerance_minutes"`
+	AbsentCutoffTime     string    `gorm:"column:absent_cutoff_time"`
 	UpdatedBy            *string   `gorm:"column:updated_by"`
 	UpdatedAt            time.Time `gorm:"column:updated_at"`
 }
@@ -38,6 +39,7 @@ func (r *SchoolSettingsRepository) Create(ctx context.Context, settings attendan
 		FirstEntryTime:       settings.FirstEntryTime.Format("15:04:05"),
 		Timezone:             settings.Timezone,
 		LateToleranceMinutes: settings.LateToleranceMinutes,
+		AbsentCutoffTime:     cutoffString(settings),
 		UpdatedBy:            settings.UpdatedBy,
 		UpdatedAt:            settings.UpdatedAt,
 	}
@@ -61,6 +63,7 @@ func (r *SchoolSettingsRepository) Update(ctx context.Context, settings attendan
 		"first_entry_time":       settings.FirstEntryTime.Format("15:04:05"),
 		"timezone":               settings.Timezone,
 		"late_tolerance_minutes": settings.LateToleranceMinutes,
+		"absent_cutoff_time":     cutoffString(settings),
 		"updated_by":             settings.UpdatedBy,
 	})
 	if result.Error != nil {
@@ -74,8 +77,13 @@ func (r *SchoolSettingsRepository) Update(ctx context.Context, settings attendan
 
 func (r *SchoolSettingsRepository) toDomain(model schoolSettingsModel) attendancedomain.SchoolSettings {
 	firstEntryTime, _ := time.Parse("15:04:05", model.FirstEntryTime)
+	cutoff, err := time.Parse("15:04:05", model.AbsentCutoffTime)
+	if err != nil {
+		cutoff, _ = time.Parse("15:04", "15:00")
+	}
 	return attendancedomain.SchoolSettings{
 		ID:                   model.ID,
+		AbsentCutoffTime:     cutoff,
 		FirstEntryTime:       firstEntryTime,
 		Timezone:             model.Timezone,
 		LateToleranceMinutes: model.LateToleranceMinutes,
@@ -85,3 +93,10 @@ func (r *SchoolSettingsRepository) toDomain(model schoolSettingsModel) attendanc
 }
 
 var _ attendancedomain.SchoolSettingsRepository = (*SchoolSettingsRepository)(nil)
+
+func cutoffString(s attendancedomain.SchoolSettings) string {
+	if s.AbsentCutoffTime.IsZero() {
+		return "15:00:00"
+	}
+	return s.AbsentCutoffTime.Format("15:04:05")
+}

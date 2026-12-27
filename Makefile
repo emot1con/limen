@@ -1,4 +1,4 @@
-.PHONY: help build up down restart logs ps clean migrate-up migrate-down migrate-create db-backup db-restore redis-backup redis-restore swag-up swag-down seed sync-migrations
+.PHONY: test test-integration help build up down restart logs ps clean migrate-up migrate-down migrate-create db-backup db-restore redis-backup redis-restore swag-up swag-down seed sync-migrations
 
 include .env
 export
@@ -223,3 +223,20 @@ redis-restore:
 	fi; \
 	echo "Restore failed after $(MAX_RETRIES) attempts"; \
 	exit 1
+
+# Unit tests only. Database integration tests are skipped when LIMEN_TEST_DSN is unset.
+test:
+	go test ./... -count=1 -race
+
+# Starts a throw-away PostgreSQL, applies every migration, runs all tests
+# (including the database integration tests) with coverage, then stops it.
+TEST_PG_CONTAINER ?= limen-test-pg
+TEST_PG_PORT ?= 54329
+test-integration:
+	@docker rm -f $(TEST_PG_CONTAINER) >/dev/null 2>&1 || true
+	@docker run -d --rm --name $(TEST_PG_CONTAINER) -e POSTGRES_PASSWORD=t -e POSTGRES_DB=t -p $(TEST_PG_PORT):5432 postgres:17-alpine >/dev/null
+	@for i in $$(seq 1 40); do docker exec $(TEST_PG_CONTAINER) pg_isready -U postgres -d t -q 2>/dev/null && break; sleep 1; done; sleep 3
+	@for f in $$(ls migrations/*.up.sql | sort); do docker exec -i $(TEST_PG_CONTAINER) psql -U postgres -d t -v ON_ERROR_STOP=1 -q < $$f >/dev/null || { echo "migration failed: $$f"; docker stop $(TEST_PG_CONTAINER) >/dev/null; exit 1; }; done
+	@LIMEN_TEST_DSN="host=127.0.0.1 port=$(TEST_PG_PORT) user=postgres password=t dbname=t sslmode=disable" \
+		go test ./... -count=1 -race -coverprofile=coverage.out -coverpkg=./internal/...,./cmd/... ; \
+		status=$$?; docker stop $(TEST_PG_CONTAINER) >/dev/null; exit $$status

@@ -43,6 +43,7 @@ type SchoolSettings struct {
 	FirstEntryTime       time.Time
 	Timezone             string
 	LateToleranceMinutes int
+	AbsentCutoffTime     time.Time
 	UpdatedBy            *string
 	UpdatedAt            time.Time
 }
@@ -121,6 +122,8 @@ type SchoolSettingsRepository interface {
 
 type DeviceRepository interface {
 	Create(context.Context, Device) (string, error)
+	FindByCredentialRef(context.Context, string) (Device, error)
+	TouchLastSeen(context.Context, string, time.Time) error
 	FindByID(context.Context, string) (Device, error)
 	Update(context.Context, Device) error
 	Delete(context.Context, string) error
@@ -154,4 +157,59 @@ type AttendanceCorrectionRepository interface {
 	Update(context.Context, AttendanceCorrection) error
 	ListByRecordID(context.Context, string) ([]AttendanceCorrection, error)
 	ListByStatus(context.Context, CorrectionStatus) ([]AttendanceCorrection, error)
+}
+
+type Holiday struct {
+	Date      time.Time
+	Name      string
+	CreatedBy *string
+	CreatedAt time.Time
+}
+
+type HolidayRepository interface {
+	Create(context.Context, Holiday) error
+	Delete(context.Context, time.Time) error
+	List(context.Context, int) ([]Holiday, error)
+	// IsSchoolDay is true when the date has lessons scheduled and is not a holiday.
+	IsSchoolDay(context.Context, time.Time) (bool, error)
+}
+
+// CheckInResult is the outcome of an atomic check-in write.
+type CheckInResult struct {
+	Record  AttendanceRecord
+	Created bool
+}
+
+// CheckInRecorder writes the scan event and the daily record in one transaction.
+type CheckInRecorder interface {
+	RecordCheckIn(context.Context, AttendanceEvent, AttendanceRecord) (CheckInResult, error)
+	AppendEvent(context.Context, AttendanceEvent) error
+	// InsertAbsentees adds alpa rows for active students without a record on date.
+	// It returns skipped=true when another instance holds the advisory lock.
+	InsertAbsentees(ctx context.Context, date time.Time) (inserted int64, skipped bool, err error)
+	CountCheckInEvents(ctx context.Context, from, to time.Time) (int64, error)
+}
+
+// RecordView is a record joined with student and class names.
+type RecordView struct {
+	AttendanceRecord
+	StudentName string
+	ClassID     *string
+	ClassName   *string
+}
+
+type RecordFilter struct {
+	Date          *time.Time
+	DateFrom      *time.Time
+	DateTo        *time.Time
+	ClassID       string
+	SubjectUserID string
+	Status        AttendanceStatus
+}
+
+type RecordQueryRepository interface {
+	ListRecords(ctx context.Context, f RecordFilter, limit, offset int) ([]RecordView, int64, error)
+	ListCorrections(ctx context.Context, status CorrectionStatus, homeroomUserID string) ([]AttendanceCorrection, error)
+	// ApplyCorrection updates the record status and the correction row in one transaction.
+	ApplyCorrection(ctx context.Context, c AttendanceCorrection) error
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"limen/internal/adapter/http/middleware"
 	"limen/internal/adapter/http/response"
 	attendancedomain "limen/internal/domain/attendance"
 	reportsdomain "limen/internal/domain/reports"
@@ -69,6 +70,16 @@ func (h *ReportsHandler) Attendance(c *gin.Context) {
 		return
 	}
 	filter.GroupBy = groupBy
+
+	// Students may only read their own attendance.
+	if roles, _ := middleware.GetUserRoles(c); isStudentOnly(roles) {
+		self, _ := middleware.GetUserID(c)
+		if filter.StudentUserID != "" && filter.StudentUserID != self {
+			response.WriteError(c, http.StatusForbidden, "FORBIDDEN", "insufficient permissions")
+			return
+		}
+		filter.StudentUserID, filter.ClassID = self, ""
+	}
 
 	items, err := h.reports.Attendance(c.Request.Context(), filter)
 	if err != nil {
@@ -170,4 +181,17 @@ func gradeSummaryJSON(item reportsdomain.GradeSummary) gin.H {
 		"averageScore":    item.AverageScore,
 		"assessmentCount": item.AssessmentCount,
 	}
+}
+
+func isStudentOnly(roles []string) bool {
+	student := false
+	for _, r := range roles {
+		switch r {
+		case "siswa":
+			student = true
+		case "admin", "guru_mapel", "guru_wali", "guru_bk":
+			return false
+		}
+	}
+	return student
 }

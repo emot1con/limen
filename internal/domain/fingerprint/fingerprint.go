@@ -1,6 +1,9 @@
 package fingerprint
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // Response is a decoded response from the upstream fingerprint service.
 // Body holds the JSON-decoded payload so that fields unknown to this gateway
@@ -21,4 +24,15 @@ type Gateway interface {
 type Repository interface {
 	Save(ctx context.Context, result map[string]any) error
 	Latest(ctx context.Context) (map[string]any, error)
+}
+
+// TemplateInfo is the metadata of a stored template; the template bytes are never exposed.
+type TemplateInfo struct {
+	ID        int64     `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type TemplateRepository interface {
+	ListByUserID(ctx context.Context, userID string) ([]TemplateInfo, error)
+	Delete(ctx context.Context, id int64) error
 }

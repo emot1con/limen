@@ -81,9 +81,7 @@ func (uc *UseCase) Create(ctx context.Context, input CreateInput) (CreateOutput,
 		uc.logError(err, "device_generate_key", nil)
 		return CreateOutput{}, err
 	}
-	plaintext := base64.RawURLEncoding.EncodeToString(key)
-	sum := sha256.Sum256([]byte(plaintext))
-	hash := hex.EncodeToString(sum[:])
+	plaintext, hash := encodeKey(key)
 	active := true
 	if input.IsActive != nil {
 		active = *input.IsActive
@@ -112,6 +110,43 @@ func (uc *UseCase) Create(ctx context.Context, input CreateInput) (CreateOutput,
 	}
 
 	return CreateOutput{Device: toDevice(saved), DeviceKey: plaintext}, nil
+}
+
+// HashKey returns the stored form (hex SHA-256) of a plaintext device key.
+func HashKey(plaintext string) string {
+	sum := sha256.Sum256([]byte(plaintext))
+	return hex.EncodeToString(sum[:])
+}
+
+func encodeKey(raw []byte) (plaintext, hash string) {
+	plaintext = base64.RawURLEncoding.EncodeToString(raw)
+	return plaintext, HashKey(plaintext)
+}
+
+// RotateKey replaces the device key; the plaintext is returned only once.
+func (uc *UseCase) RotateKey(ctx context.Context, id string) (Device, string, error) {
+	item, err := uc.repo.FindByID(ctx, id)
+	if err != nil {
+		uc.logError(err, "device_rotate_find", logrus.Fields{"device_id": id})
+		return Device{}, "", err
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return Device{}, "", err
+	}
+	plaintext, hash := encodeKey(raw)
+	item.CredentialRef = &hash
+	item.UpdatedAt = uc.now()
+	if err := uc.repo.Update(ctx, item); err != nil {
+		uc.logError(err, "device_rotate_update", logrus.Fields{"device_id": id})
+		return Device{}, "", err
+	}
+	if uc.cache != nil {
+		if _, err := uc.cache.BumpVersion(ctx, groupDevices); err != nil {
+			uc.logger.WithError(err).Warn("cache invalidation failed")
+		}
+	}
+	return toDevice(item), plaintext, nil
 }
 
 func (uc *UseCase) Get(ctx context.Context, id string) (Device, error) {

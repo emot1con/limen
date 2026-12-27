@@ -237,47 +237,6 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
-  /attendance/ingest:
-    post:
-      operationId: API-ABS-001
-      tags: [Attendance]
-      summary: Terima event absensi dari perangkat
-      security:
-        - deviceId: []
-          deviceKey: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [deviceId, identifier, timestamp, eventType]
-              properties:
-                deviceId: { type: string, format: uuid }
-                identifier: { type: string }
-                timestamp: { type: string, format: date-time }
-                eventType: { $ref: '#/components/schemas/AttendanceEventType' }
-      responses:
-        '200':
-          description: Diterima (termasuk duplicate = no-op)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  accepted: { type: boolean }
-                  duplicate: { type: boolean }
-                  eventId: { type: integer, format: int64 }
-                  matched: { type: boolean }
-                  subjectType: { $ref: '#/components/schemas/SubjectType' }
-                  subjectUserId: { type: string, format: uuid, nullable: true }
-                  attendanceRecordId: { type: string, format: uuid, nullable: true }
-                  attendanceDate: { type: string, format: date }
-                  resultingStatus: { $ref: '#/components/schemas/AttendanceStatus' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/InvalidDeviceCredentials' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
   /attendance/records:
     get:
       operationId: API-ABS-002
@@ -472,6 +431,72 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /school-holidays:
+    get:
+      operationId: API-ABS-020
+      tags: [Attendance]
+      summary: Daftar hari libur (admin)
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+    post:
+      operationId: API-ABS-021
+      tags: [Attendance]
+      summary: Tambah hari libur (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, name]
+              properties:
+                date: { type: string, format: date }
+                name: { type: string }
+      responses:
+        '201': { description: Dibuat }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /school-holidays/{date}:
+    delete:
+      operationId: API-ABS-022
+      tags: [Attendance]
+      summary: Hapus hari libur (admin)
+      parameters:
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses:
+        '204': { description: Dihapus }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /devices/{deviceId}/rotate-key:
+    post:
+      operationId: API-DEV-010
+      tags: [Devices]
+      summary: Ganti kunci perangkat (admin). deviceKey baru hanya tampil sekali.
+      parameters:
+        - { name: deviceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Perangkat dan deviceKey baru }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /fingerprint/subjects/{userId}:
+    get:
+      operationId: API-FP-010
+      tags: [Fingerprint]
+      summary: Jumlah dan waktu template sidik jari seorang user (admin)
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'templateCount dan daftar template (id, createdAt); isi template tidak pernah dikirim' }
+  /fingerprint/templates/{id}:
+    delete:
+      operationId: API-FP-011
+      tags: [Fingerprint]
+      summary: Hapus satu template (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Dihapus }
+        '404': { $ref: '#/components/responses/NotFound' }
   /settings/school:
     get:
       operationId: API-SET-001
@@ -504,6 +529,7 @@ paths:
                   pattern: '^([01]\d|2[0-3]):[0-5]\d$'
                   example: '07:15'
                 lateToleranceMinutes: { type: integer, minimum: 0 }
+                absentCutoffTime: { type: string, example: '15:00' }
       responses:
         '200':
           description: OK
@@ -1947,9 +1973,16 @@ paths:
         Menerima capture R503 tepat 18432 byte (application/octet-stream),
         meneruskannya ke fingerprint service, dan memperkaya hasil yang matched
         dengan fullName/email dari database aplikasi.
+      description: >
+        Dipanggil gerbang dengan header X-Device-Key. Bila ATTENDANCE_FROM_SCAN
+        aktif, scan pertama hari itu dicatat sebagai absensi (hadir/terlambat)
+        dan hasilnya ada di `attendance`. `attendance.reason` berisi salah satu:
+        ALREADY_RECORDED, NON_SCHOOL_DAY, AFTER_CUTOFF, NOT_STUDENT,
+        USER_INACTIVE, DISABLED, SAVE_FAILED. `attendance` null bila jari tidak cocok.
       servers:
         - url: /
-      security: []
+      security:
+        - deviceKey: []
       requestBody:
         required: true
         content:
@@ -1964,6 +1997,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FingerprintIdentifyResult' }
+        '401':
+          description: X-Device-Key tidak ada, salah, atau perangkat nonaktif
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatewayError' }
         '400':
           description: Body bukan binary atau ukuran tidak 18432 byte
           content:
@@ -2286,6 +2324,7 @@ components:
         firstEntryTime: { type: string, example: '07:15' }
         timezone: { type: string, example: Asia/Jakarta }
         lateToleranceMinutes: { type: integer }
+        absentCutoffTime: { type: string, example: '15:00' }
         updatedAt: { type: string, format: date-time }
     Device:
       type: object
