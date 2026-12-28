@@ -57,7 +57,7 @@ func (h *AcademicHandler) CreateClass(c *gin.Context) {
 		return
 	}
 
-	fmt.Println("req after: ", req.Name, req.Level, req.HomeroomTeacherUserID)
+	fmt.Println("reqs after: ", req.Name, req.Level, req.HomeroomTeacherUserID)
 	out, err := h.academic.CreateClass(c.Request.Context(), req.Name, req.Level, req.HomeroomTeacherUserID)
 	if err != nil {
 		common.WriteMappedError(c, err)
