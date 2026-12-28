@@ -470,6 +470,9 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
   /devices/{deviceId}/rotate-key:
     post:
+      security:
+        - sessionCookie: []
+          csrfToken: []
       operationId: API-DEV-010
       tags: [Devices]
       summary: Ganti kunci perangkat (admin). deviceKey baru hanya tampil sekali.
@@ -489,6 +492,9 @@ paths:
         '200': { description: 'templateCount dan daftar template (id, createdAt); isi template tidak pernah dikirim' }
   /fingerprint/templates/{id}:
     delete:
+      security:
+        - sessionCookie: []
+          csrfToken: []
       operationId: API-FP-011
       tags: [Fingerprint]
       summary: Hapus satu template (admin)
@@ -985,13 +991,13 @@ paths:
     get:
       operationId: API-QZ-001
       tags: [Quiz]
-       summary: Daftar quiz
-       parameters:
-         - { name: subjectId, in: query, schema: { type: string, format: uuid } }
-         - { name: classId, in: query, schema: { type: string, format: uuid } }
-         - { name: status, in: query, schema: { type: string } }
-         - { name: examType, in: query, schema: { $ref: '#/components/schemas/QuizExamType' } }
-         - { $ref: '#/components/parameters/Page' }
+      summary: Daftar quiz
+      parameters:
+        - { name: subjectId, in: query, schema: { type: string, format: uuid } }
+        - { name: classId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: examType, in: query, schema: { $ref: '#/components/schemas/QuizExamType' } }
+        - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/PageSize' }
       responses:
         '200':
@@ -1030,32 +1036,32 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
-   /quizzes/{quizId}:
-     parameters:
-       - { name: quizId, in: path, required: true, schema: { type: string, format: uuid } }
-     put:
-       operationId: API-QZ-009
-       security:
-         - sessionCookie: []
-           csrfToken: []
-       tags: [Quiz]
-       summary: Ubah quiz dan urutan soal
-       requestBody:
-         required: true
-         content:
-           application/json:
-             schema: { $ref: '#/components/schemas/QuizInput' }
-       responses:
-         '200':
-           description: Diubah
-           content:
-             application/json:
-               schema: { $ref: '#/components/schemas/QuizDetail' }
-         '401': { $ref: '#/components/responses/Unauthenticated' }
-         '403': { $ref: '#/components/responses/Forbidden' }
-         '404': { $ref: '#/components/responses/NotFound' }
-         '422': { $ref: '#/components/responses/ValidationError' }
-     get:
+  /quizzes/{quizId}:
+    parameters:
+      - { name: quizId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: API-QZ-009
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      tags: [Quiz]
+      summary: Ubah quiz dan urutan soal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizInput' }
+      responses:
+        '200':
+          description: Diubah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    get:
       operationId: API-QZ-002
       tags: [Quiz]
       summary: Detail quiz + soal (tanpa kunci)
@@ -1428,41 +1434,41 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
-   /assignments/{assignmentId}:
-     put:
-       operationId: API-TGS-005
-       security:
-         - sessionCookie: []
-           csrfToken: []
-       tags: [Assignments]
-       summary: Ubah tugas
-       parameters:
-         - { name: assignmentId, in: path, required: true, schema: { type: string, format: uuid } }
-       requestBody:
-         required: true
-         content:
-           application/json:
-             schema:
-               type: object
-               required: [classId, subjectId, title, dueAt]
-               properties:
-                 classId: { type: string, format: uuid }
-                 subjectId: { type: string, format: uuid }
-                 title: { type: string }
-                 description: { type: string, nullable: true }
-                 dueAt: { type: string, format: date-time }
-       responses:
-         '200':
-           description: Diubah
-           content:
-             application/json:
-               schema: { $ref: '#/components/schemas/Assignment' }
-         '401': { $ref: '#/components/responses/Unauthenticated' }
-         '403': { $ref: '#/components/responses/Forbidden' }
-         '404': { $ref: '#/components/responses/NotFound' }
-         '422': { $ref: '#/components/responses/ValidationError' }
-   /assignments/{assignmentId}/submissions:
-     get:
+  /assignments/{assignmentId}:
+    put:
+      operationId: API-TGS-005
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      tags: [Assignments]
+      summary: Ubah tugas
+      parameters:
+        - { name: assignmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [classId, subjectId, title, dueAt]
+              properties:
+                classId: { type: string, format: uuid }
+                subjectId: { type: string, format: uuid }
+                title: { type: string }
+                description: { type: string, nullable: true }
+                dueAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Diubah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /assignments/{assignmentId}/submissions:
+    get:
       operationId: API-TGS-003
       tags: [Assignments]
       summary: Daftar pekerjaan siswa
@@ -1979,8 +1985,6 @@ paths:
         dan hasilnya ada di `attendance`. `attendance.reason` berisi salah satu:
         ALREADY_RECORDED, NON_SCHOOL_DAY, AFTER_CUTOFF, NOT_STUDENT,
         USER_INACTIVE, DISABLED, SAVE_FAILED. `attendance` null bila jari tidak cocok.
-      servers:
-        - url: /
       security:
         - deviceKey: []
       requestBody:
@@ -2022,9 +2026,9 @@ paths:
       operationId: API-FP-002
       tags: [Fingerprint]
       summary: Enrollment template (JSON base64)
-      servers:
-        - url: /
-      security: []
+      security:
+        - sessionCookie: []
+          csrfToken: []
       requestBody:
         required: true
         content:
@@ -2034,7 +2038,7 @@ paths:
               required: [externalUserId, template]
               properties:
                 externalUserId: { type: string, format: uuid }
-                template: { type: string, description: Template sidik jari (base64). }
+                template: { type: string, description: 'Template SourceAFIS yang sudah diekstrak, dalam base64 (maks 64 KB). Bukan capture mentah R503 18.432 byte; untuk capture mentah pakai /fingerprint/enroll/raw. Template yang tidak valid ditolak INVALID_TEMPLATE.' }
       responses:
         '200':
           description: Hasil enrollment dari fingerprint service
@@ -2056,9 +2060,9 @@ paths:
       operationId: API-FP-003
       tags: [Fingerprint]
       summary: Enrollment dari capture mentah
-      servers:
-        - url: /
-      security: []
+      security:
+        - sessionCookie: []
+          csrfToken: []
       parameters:
         - { name: externalUserId, in: query, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -2098,9 +2102,6 @@ paths:
       description: >
         Mengembalikan hasil terakhir dari memori; setelah restart fallback ke
         baris terakhir tabel identifications. data bernilai null bila belum ada.
-      servers:
-        - url: /
-      security: []
       responses:
         '200':
           description: OK
@@ -2116,9 +2117,6 @@ paths:
         Server-Sent Events. Mengirim event terakhir segera bila ada, lalu event
         baru setiap identifikasi selesai. Komentar : connected dan : keepalive
         bukan event data. Keepalive setiap 25 detik.
-      servers:
-        - url: /
-      security: []
       responses:
         '200':
           description: Stream event
