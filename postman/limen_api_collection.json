@@ -9272,6 +9272,180 @@
           ]
         },
         {
+          "name": "Upload Image Answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}",
+                "description": "Derived CSRF token dari session",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/answers/:questionId/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quiz-attempts",
+                ":attemptId",
+                "answers",
+                ":questionId",
+                "image"
+              ],
+              "variable": [
+                {
+                  "key": "attemptId",
+                  "value": "{{sample_attemptId}}",
+                  "description": "UUID attempt siswa berstatus in_progress"
+                },
+                {
+                  "key": "questionId",
+                  "value": "1",
+                  "description": "Nomor soal bertipe gambar"
+                }
+              ]
+            },
+            "description": "Upload gambar jawaban siswa. Multipart field `file`; mendukung JPEG, PNG, WebP, GIF hingga 10 MB. Mengunggah ke Cloudinary dan menyimpan secure URL sebagai userAnswer. Pilih file pada form-data sebelum mengirim. Jangan set Content-Type manual."
+          },
+          "response": [
+            {
+              "name": "200 OK - Image Answer Saved",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/answers/:questionId/image",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "quiz-attempts",
+                    ":attemptId",
+                    "answers",
+                    ":questionId",
+                    "image"
+                  ],
+                  "variable": [
+                    {
+                      "key": "attemptId",
+                      "value": "{{sample_attemptId}}"
+                    },
+                    {
+                      "key": "questionId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"questionId\": 1,\n    \"userAnswer\": \"https://res.cloudinary.com/demo/image/upload/answer.png\",\n    \"isCompleted\": true,\n    \"updatedAt\": \"2026-12-31T10:00:00Z\",\n    \"image\": {\n      \"url\": \"https://res.cloudinary.com/demo/image/upload/answer.png\",\n      \"publicId\": \"answers/answer-123\",\n      \"format\": \"png\",\n      \"bytes\": 245120,\n      \"width\": 1200,\n      \"height\": 800\n    }\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity - Invalid Image",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/answers/:questionId/image",
+                  "host": ["{{baseUrl}"],
+                  "path": ["api", "v1", "quiz-attempts", ":attemptId", "answers", ":questionId", "image"]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"validation failed\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            },
+            {
+              "name": "502 Bad Gateway - Cloudinary Upload Failed",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/quiz-attempts/:attemptId/answers/:questionId/image",
+                  "host": ["{{baseUrl}"],
+                  "path": ["api", "v1", "quiz-attempts", ":attemptId", "answers", ":questionId", "image"]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UPLOAD_FAILED\",\n    \"message\": \"image upload failed\"\n  },\n  \"meta\": {\n    \"requestId\": \"req-example-abc123\"\n  }\n}"
+            }
+          ]
+        },
+        {
           "name": "Submit Quiz Attempt",
           "request": {
             "method": "POST",
