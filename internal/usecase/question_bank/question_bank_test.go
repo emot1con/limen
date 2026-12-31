@@ -52,6 +52,16 @@ func (m *mockBankRepo) Create(_ context.Context, b quizdomain.QuestionBank) (str
 	m.banks[id] = b
 	return id, nil
 }
+func (m *mockBankRepo) ListByIDs(_ context.Context, ids []string) ([]quizdomain.QuestionBank, error) {
+	banks := make([]quizdomain.QuestionBank, 0, len(ids))
+	for _, id := range ids {
+		bank, ok := m.banks[id]
+		if ok {
+			banks = append(banks, bank)
+		}
+	}
+	return banks, nil
+}
 func (m *mockBankRepo) FindByID(_ context.Context, id string) (quizdomain.QuestionBank, error) {
 	b, ok := m.banks[id]
 	if !ok {

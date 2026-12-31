@@ -23,6 +23,7 @@ const (
 	QuestionTypeTrueFalse      QuestionType = "benar_salah"
 	QuestionTypeRange          QuestionType = "rentang_nilai"
 	QuestionTypeEssay          QuestionType = "essay"
+	QuestionTypeImage          QuestionType = "gambar"
 
 	QuizAttemptStatusInProgress QuizAttemptStatus = "in_progress"
 	QuizAttemptStatusSubmitted  QuizAttemptStatus = "submitted"
@@ -222,6 +223,7 @@ type QueryRepository interface {
 type QuestionBankRepository interface {
 	Create(context.Context, QuestionBank) (string, error)
 	FindByID(context.Context, string) (QuestionBank, error)
+	ListByIDs(context.Context, []string) ([]QuestionBank, error)
 	FindDetailByID(context.Context, string) (QuestionBankDetail, error)
 	List(context.Context, QuestionBankFilter, int, int) ([]QuestionBankDetail, int64, error)
 	Update(context.Context, QuestionBank) error

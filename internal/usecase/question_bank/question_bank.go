@@ -216,7 +216,7 @@ func validBankScope(scope quizdomain.QuestionBankScope) bool {
 
 func validQuestionType(value quizdomain.QuestionType) bool {
 	switch value {
-	case quizdomain.QuestionTypeMultipleChoice, quizdomain.QuestionTypeMultipleSelect, quizdomain.QuestionTypeTrueFalse, quizdomain.QuestionTypeRange, quizdomain.QuestionTypeEssay:
+	case quizdomain.QuestionTypeMultipleChoice, quizdomain.QuestionTypeMultipleSelect, quizdomain.QuestionTypeTrueFalse, quizdomain.QuestionTypeRange, quizdomain.QuestionTypeEssay, quizdomain.QuestionTypeImage:
 		return true
 	default:
 		return false

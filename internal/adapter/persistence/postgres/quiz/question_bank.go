@@ -60,6 +60,21 @@ func (r *QuestionBankRepository) FindByID(ctx context.Context, id string) (quizd
 	return r.toDomain(model), nil
 }
 
+func (r *QuestionBankRepository) ListByIDs(ctx context.Context, ids []string) ([]quizdomain.QuestionBank, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var models []questionBankModel
+	if err := r.db.WithContext(ctx).Where("id IN ?", ids).Find(&models).Error; err != nil {
+		return nil, err
+	}
+	banks := make([]quizdomain.QuestionBank, len(models))
+	for i, model := range models {
+		banks[i] = r.toDomain(model)
+	}
+	return banks, nil
+}
+
 func (r *QuestionBankRepository) List(ctx context.Context, filter quizdomain.QuestionBankFilter, limit, offset int) ([]quizdomain.QuestionBankDetail, int64, error) {
 	query := r.db.WithContext(ctx).Table("question_banks qb").Where("qb.deleted_at IS NULL")
 	if filter.Scope != "" {

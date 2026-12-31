@@ -9115,7 +9115,7 @@
                 }
               ]
             },
-            "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
+            "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; gambar URL http/https; rentang_nilai angka. Format salah ditolak `422`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userAnswer\": \"B\"\n}",
@@ -9175,7 +9175,7 @@
                     }
                   ]
                 },
-                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
+                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; gambar URL http/https; rentang_nilai angka. Format salah ditolak `422`.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"userAnswer\": \"B\"\n}",
@@ -9246,7 +9246,7 @@
                     }
                   ]
                 },
-                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; rentang_nilai angka. Format salah ditolak `422`.",
+                "description": "Menyimpan satu jawaban. Path `:questionId` berisi nomor soal (`questionNumber`). Format `userAnswer` per tipe: pilihan_ganda string ID opsi (mis. \"A\"); pilihan_ganda_kompleks array ID (mis. [\"A\",\"C\"]); benar_salah boolean; essay string; gambar URL http/https; rentang_nilai angka. Format salah ditolak `422`.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"userAnswer\": \"B\"\n}",

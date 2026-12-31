@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -508,7 +509,7 @@ func (uc *UseCase) SubmitAttempt(ctx context.Context, attemptID, studentUserID s
 		}
 		points := questionPoints(question)
 		maxPoints += points
-		if question.Type == quizdomain.QuestionTypeEssay {
+		if manualGrade(question.Type) {
 			answer.IsCorrect = nil
 			answer.Score = nil
 			essayPending = true
@@ -586,7 +587,7 @@ func (uc *UseCase) RegradeAttempt(ctx context.Context, attemptID string) (quizdo
 		if !ok {
 			return quizdomain.AttemptResult{}, domain.ErrNotFound
 		}
-		if question.Type == quizdomain.QuestionTypeEssay {
+		if manualGrade(question.Type) {
 			continue
 		}
 		correct := gradeObjective(question.Type, question.AnswerKey, answer.Answer)
@@ -801,16 +802,27 @@ func (uc *UseCase) validateQuestionIDs(ctx context.Context, subjectID string, id
 			return domain.ErrNotFound
 		}
 	}
-	bankSubjects := make(map[string]string)
+	bankIDs := make([]string, 0, len(questions))
+	seen := make(map[string]struct{}, len(questions))
 	for _, question := range questions {
-		bankSubject, ok := bankSubjects[question.BankID]
+		if _, ok := seen[question.BankID]; ok {
+			continue
+		}
+		seen[question.BankID] = struct{}{}
+		bankIDs = append(bankIDs, question.BankID)
+	}
+	banks, err := uc.banks.ListByIDs(ctx, bankIDs)
+	if err != nil {
+		return err
+	}
+	bankSubjects := make(map[string]string, len(banks))
+	for _, bank := range banks {
+		bankSubjects[bank.ID] = bank.SubjectID
+	}
+	for _, id := range bankIDs {
+		bankSubject, ok := bankSubjects[id]
 		if !ok {
-			bank, err := uc.banks.FindByID(ctx, question.BankID)
-			if err != nil {
-				return err
-			}
-			bankSubject = bank.SubjectID
-			bankSubjects[question.BankID] = bankSubject
+			return domain.ErrNotFound
 		}
 		if bankSubject != subjectID {
 			return domain.ErrInvalid
@@ -845,7 +857,7 @@ func assembleResult(attempt quizdomain.Attempt, qqList []quizdomain.QuizQuestion
 	answers := make([]quizdomain.AttemptAnswer, 0, len(answerList))
 	essayPending := false
 	for _, a := range answerList {
-		if typeByQuestion[a.QuestionID] == quizdomain.QuestionTypeEssay && a.Score == nil {
+		if manualGrade(typeByQuestion[a.QuestionID]) && a.Score == nil {
 			essayPending = true
 		}
 		answers = append(answers, quizdomain.AttemptAnswer{
@@ -871,11 +883,23 @@ func (uc *UseCase) rescaleAttempts(ctx context.Context, quizID string, maxScore 
 	if err != nil {
 		return err
 	}
+	qqList, err := uc.quizQs.ListByQuizID(ctx, quizID)
+	if err != nil {
+		return err
+	}
+	questionsByID, err := uc.loadQuestions(ctx, qqList)
+	if err != nil {
+		return err
+	}
+	var maxPoints float64
+	for _, qq := range qqList {
+		maxPoints += questionPoints(questionsByID[qq.QuestionID])
+	}
 	for _, attempt := range attempts {
 		if attempt.Status == quizdomain.QuizAttemptStatusInProgress {
 			continue
 		}
-		if err := uc.recompute(ctx, attempt, maxScore); err != nil {
+		if err := uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints); err != nil {
 			return err
 		}
 	}
@@ -895,6 +919,10 @@ func (uc *UseCase) recompute(ctx context.Context, attempt quizdomain.QuizAttempt
 	for _, qq := range qqList {
 		maxPoints += questionPoints(questionsByID[qq.QuestionID])
 	}
+	return uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints)
+}
+
+func (uc *UseCase) recomputeLoaded(ctx context.Context, attempt quizdomain.QuizAttempt, maxScore, maxPoints float64) error {
 	answerList, err := uc.answers.ListByAttemptID(ctx, attempt.ID)
 	if err != nil {
 		return err
@@ -1050,6 +1078,10 @@ func resolveMaxScore(examType quizdomain.QuizExamType, requested, current *float
 	return requested, nil
 }
 
+func manualGrade(questionType quizdomain.QuestionType) bool {
+	return questionType == quizdomain.QuestionTypeEssay || questionType == quizdomain.QuestionTypeImage
+}
+
 func questionPoints(question quizdomain.Question) float64 {
 	if question.Points > 0 {
 		return question.Points
@@ -1061,7 +1093,7 @@ func resolveGrade(questionType quizdomain.QuestionType, maxPoints float64, input
 	if maxPoints <= 0 {
 		maxPoints = 1
 	}
-	if questionType != quizdomain.QuestionTypeEssay {
+	if !manualGrade(questionType) {
 		isCorrect := input.IsCorrect
 		if isCorrect == nil {
 			if input.Score == nil {
@@ -1139,6 +1171,13 @@ func validUserAnswer(question quizdomain.Question, userAnswer json.RawMessage) b
 	case quizdomain.QuestionTypeEssay:
 		var value string
 		return json.Unmarshal(userAnswer, &value) == nil
+	case quizdomain.QuestionTypeImage:
+		var value string
+		if json.Unmarshal(userAnswer, &value) != nil || strings.TrimSpace(value) == "" {
+			return false
+		}
+		parsed, err := url.ParseRequestURI(value)
+		return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 	default:
 		return false
 	}

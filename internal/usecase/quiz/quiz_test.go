@@ -323,6 +323,16 @@ type bankRepoMock struct {
 func (m *bankRepoMock) Create(context.Context, quizdomain.QuestionBank) (string, error) {
 	return "", nil
 }
+func (m *bankRepoMock) ListByIDs(_ context.Context, ids []string) ([]quizdomain.QuestionBank, error) {
+	banks := make([]quizdomain.QuestionBank, 0, len(ids))
+	for _, id := range ids {
+		bank, ok := m.banks[id]
+		if ok {
+			banks = append(banks, bank)
+		}
+	}
+	return banks, nil
+}
 func (m *bankRepoMock) FindByID(_ context.Context, id string) (quizdomain.QuestionBank, error) {
 	bank, ok := m.banks[id]
 	if !ok {
@@ -592,6 +602,11 @@ func TestSaveAnswerRejectsInvalidAnswerFormats(t *testing.T) {
 		{name: "non boolean true false", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeTrueFalse}, answer: `"benar"`},
 		{name: "non number range", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeRange}, answer: `"8"`},
 		{name: "non string essay", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeEssay}, answer: `true`},
+		{name: "non url image", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeImage}, answer: `"bukan-url"`},
+		{name: "non string image", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeImage}, answer: `true`},
+		{name: "empty image url", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeImage}, answer: `""`},
+		{name: "relative image url", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeImage}, answer: `"/a.png"`},
+		{name: "non http image url", question: quizdomain.Question{ID: "q", Type: quizdomain.QuestionTypeImage}, answer: `"ftp://cdn.example/a.png"`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -608,6 +623,55 @@ func TestSaveAnswerRejectsInvalidAnswerFormats(t *testing.T) {
 				t.Fatalf("invalid answer was persisted: %#v", answers.items)
 			}
 		})
+	}
+}
+
+func TestImageAnswerStaysPendingUntilGraded(t *testing.T) {
+	uc, quizzes, questions, quizQuestions, attempts, answers, _ := newQuizUseCase()
+	now := time.Now()
+	quizzes.quizzes["quiz-1"] = quizdomain.Quiz{ID: "quiz-1", Title: "Quiz", ScoreReleasedAt: &now, StartTime: timePtr(now.Add(-time.Hour)), EndTime: timePtr(now.Add(time.Hour))}
+	questions.questions["q-image"] = quizdomain.Question{ID: "q-image", Type: quizdomain.QuestionTypeImage, Points: 100}
+	quizQuestions.items = []quizdomain.QuizQuestion{{QuizID: "quiz-1", QuestionID: "q-image", QuestionNumber: 1}}
+	attempts.items["attempt-1"] = quizdomain.QuizAttempt{ID: "attempt-1", QuizID: "quiz-1", StudentUserID: "student-1", Status: quizdomain.QuizAttemptStatusInProgress}
+	imageURL := json.RawMessage(`"https://cdn.example/jawaban.png"`)
+
+	saved, err := uc.SaveAnswer(context.Background(), "attempt-1", "student-1", 1, imageURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.QuestionID != 1 || string(saved.UserAnswer) != string(imageURL) || !saved.IsCompleted {
+		t.Fatalf("unexpected save result: %#v", saved)
+	}
+
+	result, err := uc.SubmitAttempt(context.Background(), "attempt-1", "student-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != quizdomain.QuizAttemptStatusSubmitted || !result.EssayPending || len(result.Answers) != 1 {
+		t.Fatalf("image submit should stay pending: %#v", result)
+	}
+	if result.Answers[0].Type != quizdomain.QuestionTypeImage || result.Answers[0].IsCorrect != nil || result.Answers[0].Score != nil || string(result.Answers[0].UserAnswer) != string(imageURL) {
+		t.Fatalf("image answer was auto-graded: %#v", result.Answers[0])
+	}
+
+	regraded, err := uc.RegradeAttempt(context.Background(), "attempt-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regraded.EssayPending || regraded.Answers[0].Score != nil || regraded.Status != quizdomain.QuizAttemptStatusSubmitted {
+		t.Fatalf("regrade changed image answer: %#v", regraded)
+	}
+
+	score := 75.0
+	graded, err := uc.GradeAnswer(context.Background(), "attempt-1", answers.items["attempt-1/q-image"].ID, "teacher-1", []string{"admin"}, GradeInput{Score: &score})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if graded.Score == nil || *graded.Score != 75 || graded.IsCorrect == nil || !*graded.IsCorrect {
+		t.Fatalf("unexpected image grade: %#v", graded)
+	}
+	if attempts.items["attempt-1"].Status != quizdomain.QuizAttemptStatusGraded || attempts.items["attempt-1"].Score == nil || *attempts.items["attempt-1"].Score != 75 {
+		t.Fatalf("attempt not graded from image answer: %#v", attempts.items["attempt-1"])
 	}
 }
 
@@ -778,6 +842,7 @@ func TestGradeObjectiveQuestionTypes(t *testing.T) {
 		{name: "range outside", typeOf: quizdomain.QuestionTypeRange, key: json.RawMessage(`{"min":2,"max":5}`), answer: json.RawMessage(`6`)},
 		{name: "range one-sided", typeOf: quizdomain.QuestionTypeRange, key: json.RawMessage(`{"min":2}`), answer: json.RawMessage(`3`), want: true},
 		{name: "essay unsupported", typeOf: quizdomain.QuestionTypeEssay, key: json.RawMessage(`{}`), answer: json.RawMessage(`"answer"`)},
+		{name: "image unsupported", typeOf: quizdomain.QuestionTypeImage, key: json.RawMessage(`{}`), answer: json.RawMessage(`"https://cdn.example/a.png"`)},
 		{name: "empty answer", typeOf: quizdomain.QuestionTypeMultipleChoice, key: json.RawMessage(`{"correct":"A"}`), answer: nil},
 		{name: "null answer", typeOf: quizdomain.QuestionTypeMultipleChoice, key: json.RawMessage(`{"correct":"A"}`), answer: json.RawMessage(`null`)},
 		{name: "malformed JSON", typeOf: quizdomain.QuestionTypeTrueFalse, key: json.RawMessage(`{`), answer: json.RawMessage(`true`)},
@@ -812,6 +877,7 @@ func TestResolveGrade(t *testing.T) {
 		{name: "essay zero score", typeOf: quizdomain.QuestionTypeEssay, input: GradeInput{Score: &zero}, wantCorrect: &falseValue, wantScore: &zero},
 		{name: "essay rejects missing grade", typeOf: quizdomain.QuestionTypeEssay, input: GradeInput{}, wantErr: domain.ErrInvalid},
 		{name: "essay rejects score above maximum", typeOf: quizdomain.QuestionTypeEssay, input: GradeInput{Score: &over}, wantErr: domain.ErrInvalid},
+		{name: "image partial score", typeOf: quizdomain.QuestionTypeImage, input: GradeInput{Score: &partial}, wantCorrect: &trueValue, wantScore: &partial},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
