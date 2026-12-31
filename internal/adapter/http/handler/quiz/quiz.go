@@ -1,8 +1,11 @@
 package quiz
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"limen/internal/adapter/http/handler/common"
+	"limen/internal/adapter/storage/cloudinary"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,10 +19,24 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type QuizHandler struct{ quiz *quizuc.UseCase }
+const maxAnswerImageBytes int64 = 10 << 20
+
+type answerSaver interface {
+	SaveAnswer(ctx context.Context, attemptID, studentUserID string, questionNumber int, userAnswer json.RawMessage) (quizuc.SaveAnswerResult, error)
+}
+
+type QuizHandler struct {
+	quiz     *quizuc.UseCase
+	answers  answerSaver
+	uploader cloudinary.Uploader
+}
 
 func NewQuizHandler(quiz *quizuc.UseCase) *QuizHandler {
-	return &QuizHandler{quiz: quiz}
+	return &QuizHandler{quiz: quiz, answers: quiz}
+}
+
+func NewQuizHandlerWithUploader(quiz *quizuc.UseCase, uploader cloudinary.Uploader) *QuizHandler {
+	return &QuizHandler{quiz: quiz, answers: quiz, uploader: uploader}
 }
 
 func (h *QuizHandler) CreateQuiz(c *gin.Context) {
@@ -380,12 +397,94 @@ func (h *QuizHandler) SaveAnswer(c *gin.Context) {
 		common.WriteMappedError(c, err)
 		return
 	}
-	result, err := h.quiz.SaveAnswer(c.Request.Context(), attemptID, studentUserID, questionNumber, userAnswer)
+	result, err := h.answers.SaveAnswer(c.Request.Context(), attemptID, studentUserID, questionNumber, userAnswer)
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
 	}
 	response.WriteOK(c, gin.H{"questionId": result.QuestionID, "userAnswer": rawJSON(result.UserAnswer), "isCompleted": result.IsCompleted, "updatedAt": result.UpdatedAt})
+}
+
+func (h *QuizHandler) SaveImageAnswer(c *gin.Context) {
+	attemptID := c.Param("attemptId")
+	if !common.ValidUUID(attemptID) {
+		common.UUIDError(c, "attemptId")
+		return
+	}
+	questionNumber, err := strconv.Atoi(c.Param("questionId"))
+	if err != nil || questionNumber < 1 {
+		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "questionId", Message: "must be a positive integer"})
+		return
+	}
+	if h.uploader == nil {
+		response.WriteError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAnswerImageBytes+1024)
+	file, header, err := c.Request.FormFile("file")
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			response.WriteError(c, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "image exceeds 10MB limit", response.FieldError{Field: "file", Message: "must be 10MB or smaller"})
+			return
+		}
+		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "file", Message: "required image file"})
+		return
+	}
+	defer file.Close()
+	contentType := header.Header.Get("Content-Type")
+	if !allowedAnswerImageType(contentType) {
+		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "file", Message: "must be jpeg, png, webp, or gif"})
+		return
+	}
+	if header.Size <= 0 || header.Size > maxAnswerImageBytes {
+		response.WriteError(c, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "image exceeds 10MB limit", response.FieldError{Field: "file", Message: "must be 10MB or smaller"})
+		return
+	}
+	asset, err := h.uploader.UploadImage(c.Request.Context(), file, header.Size, contentType)
+	if err != nil {
+		response.TraceError(c, "quiz.image_upload", err)
+		response.WriteError(c, http.StatusBadGateway, "UPLOAD_FAILED", "image upload failed")
+		return
+	}
+	answer, err := json.Marshal(asset.URL)
+	if err != nil {
+		response.WriteError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
+		return
+	}
+	studentUserID, err := middleware.GetUserID(c)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	result, err := h.answers.SaveAnswer(c.Request.Context(), attemptID, studentUserID, questionNumber, answer)
+	if err != nil {
+		common.WriteMappedError(c, err)
+		return
+	}
+	response.WriteOK(c, gin.H{
+		"questionId":  result.QuestionID,
+		"userAnswer":  rawJSON(result.UserAnswer),
+		"isCompleted": result.IsCompleted,
+		"updatedAt":   result.UpdatedAt,
+		"image": gin.H{
+			"url":      asset.URL,
+			"publicId": asset.PublicID,
+			"format":   asset.Format,
+			"bytes":    asset.Bytes,
+			"width":    asset.Width,
+			"height":   asset.Height,
+		},
+	})
+}
+
+func allowedAnswerImageType(contentType string) bool {
+	switch strings.ToLower(strings.TrimSpace(contentType)) {
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
+		return true
+	default:
+		return false
+	}
 }
 
 func (h *QuizHandler) SubmitAttempt(c *gin.Context) {

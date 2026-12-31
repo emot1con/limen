@@ -26,6 +26,7 @@ import (
 	postgresquiz "limen/internal/adapter/persistence/postgres/quiz"
 	postgresreports "limen/internal/adapter/persistence/postgres/reports"
 	postgresuser "limen/internal/adapter/persistence/postgres/user"
+	cloudinarystorage "limen/internal/adapter/storage/cloudinary"
 	fingerprintdomain "limen/internal/domain/fingerprint"
 	"limen/internal/platform/cache"
 	"limen/internal/platform/config"
@@ -236,7 +237,13 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	teacherAdminWrite.PUT("/questions/:questionId", writeLimiter, questionBankHandler.UpdateQuestion)
 	teacherAdminWrite.DELETE("/questions/:questionId", writeLimiter, questionBankHandler.DeleteQuestion)
 
-	quizHandler := quiz.NewQuizHandler(quizuc.NewUseCase(
+	var imageUploader cloudinarystorage.Uploader
+	if uploader, err := cloudinarystorage.NewFromEnv(); err != nil {
+		logger.WithError(err).Warn("cloudinary uploader unavailable")
+	} else {
+		imageUploader = uploader
+	}
+	quizHandler := quiz.NewQuizHandlerWithUploader(quizuc.NewUseCase(
 		postgresquiz.NewQuizRepository(postgresDB),
 		postgresquiz.NewQuestionRepository(postgresDB),
 		postgresquiz.NewQuizQuestionRepository(postgresDB),
@@ -250,7 +257,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 		cacheClient,
 		cfg.CacheTTLQuiz,
 		logger,
-	))
+	), imageUploader)
 
 	authRead.GET("/quizzes", sensitiveReadLimiter, quizHandler.ListQuizzes)
 	teacherAdminWrite.POST("/quizzes", writeLimiter, quizHandler.CreateQuiz)
@@ -262,6 +269,7 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	authRead.GET("/quiz-attempts", sensitiveReadLimiter, quizHandler.ListAttempts)
 	authRead.GET("/quiz-attempts/:attemptId", sensitiveReadLimiter, quizHandler.GetAttempt)
 	studentWrite.PATCH("/quiz-attempts/:attemptId/answers/:questionId", writeLimiter, quizHandler.SaveAnswer)
+	studentWrite.POST("/quiz-attempts/:attemptId/answers/:questionId/image", writeLimiter, quizHandler.SaveImageAnswer)
 	studentWrite.POST("/quiz-attempts/:attemptId/submit", writeLimiter, quizHandler.SubmitAttempt)
 	teacherAdminWrite.PUT("/quiz-attempts/:attemptId/answers/:answerId/grade", writeLimiter, quizHandler.GradeAnswer)
 	adminWrite.POST("/quiz-attempts/:attemptId/regrade", writeLimiter, quizHandler.RegradeAttempt)
