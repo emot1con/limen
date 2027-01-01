@@ -19,6 +19,7 @@ type quizAttemptModel struct {
 	SubmittedAt   *time.Time     `gorm:"column:submitted_at"`
 	Status        string         `gorm:"column:status"`
 	Score         *float64       `gorm:"column:score"`
+	Lulus         bool           `gorm:"column:lulus"`
 	CreatedAt     time.Time      `gorm:"column:created_at"`
 	UpdatedAt     time.Time      `gorm:"column:updated_at"`
 	DeletedAt     gorm.DeletedAt `gorm:"column:deleted_at;index"`
@@ -45,6 +46,7 @@ func (r *QuizAttemptRepository) Create(ctx context.Context, attempt quizdomain.Q
 		SubmittedAt:   attempt.SubmittedAt,
 		Status:        string(attempt.Status),
 		Score:         attempt.Score,
+		Lulus:         attempt.Lulus,
 	}
 	if err := r.db.WithContext(ctx).Create(&model).Error; err != nil {
 		return "", err
@@ -119,6 +121,7 @@ func (r *QuizAttemptRepository) Update(ctx context.Context, attempt quizdomain.Q
 		"submitted_at":    attempt.SubmittedAt,
 		"status":          string(attempt.Status),
 		"score":           attempt.Score,
+		"lulus":           attempt.Lulus,
 	})
 	if result.Error != nil {
 		return result.Error
@@ -138,6 +141,7 @@ func (r *QuizAttemptRepository) toDomain(model quizAttemptModel) quizdomain.Quiz
 		SubmittedAt:   model.SubmittedAt,
 		Status:        quizdomain.QuizAttemptStatus(model.Status),
 		Score:         model.Score,
+		Lulus:         model.Lulus,
 		CreatedAt:     model.CreatedAt,
 		UpdatedAt:     model.UpdatedAt,
 	}

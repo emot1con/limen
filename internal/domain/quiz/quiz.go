@@ -83,6 +83,7 @@ type Quiz struct {
 	EndTime         *time.Time
 	ScoreReleasedAt *time.Time
 	MaxScore        *float64
+	KKM             *float64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
@@ -101,6 +102,7 @@ type QuizAttempt struct {
 	SubmittedAt   *time.Time
 	Status        QuizAttemptStatus
 	Score         *float64
+	Lulus         bool
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }
@@ -137,6 +139,7 @@ type QuizSummary struct {
 	ExamType       QuizExamType
 	RemedialQuizID *string
 	MaxScore       *float64
+	KKM            *float64
 }
 
 type QuizFilter struct {
@@ -174,6 +177,7 @@ type QuizDetail struct {
 	QuestionCount  int
 	Questions      []QuizQuestionDetail
 	MaxScore       *float64
+	KKM            *float64
 }
 
 type AttemptFilter struct {
@@ -192,6 +196,7 @@ type Attempt struct {
 	SubmittedAt   *time.Time
 	Status        QuizAttemptStatus
 	Score         *float64
+	Lulus         bool
 }
 
 type AttemptAnswer struct {

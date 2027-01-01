@@ -147,5 +147,5 @@ func assessmentJSON(item assessment.Assessment) gin.H {
 }
 
 func scoreJSON(item assessment.ScoreDetail) gin.H {
-	return gin.H{"assessmentId": item.AssessmentID, "studentUserId": item.StudentUserID, "studentName": item.StudentName, "score": item.Score, "updatedBy": item.UpdatedBy, "updatedAt": item.UpdatedAt}
+	return gin.H{"assessmentId": item.AssessmentID, "studentUserId": item.StudentUserID, "studentName": item.StudentName, "score": item.Score, "kkm": item.KKM, "passed": item.Passed, "updatedBy": item.UpdatedBy, "updatedAt": item.UpdatedAt}
 }

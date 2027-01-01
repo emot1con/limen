@@ -35,6 +35,8 @@ type AssessmentFilter struct {
 type ScoreDetail struct {
 	AssessmentScore
 	StudentName string
+	KKM         *float64
+	Passed      *bool
 }
 
 type AssessmentRepository interface {

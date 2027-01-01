@@ -75,6 +75,7 @@ type CreateQuizInput struct {
 	QuestionIDs    []string
 	RemedialQuizID *string
 	MaxScore       *float64
+	KKM            *float64
 }
 
 type UpdateQuizInput struct {
@@ -91,6 +92,7 @@ type UpdateQuizInput struct {
 	QuestionIDs    []string
 	RemedialQuizID *string
 	MaxScore       *float64
+	KKM            *float64
 }
 
 type SaveAnswerResult struct {
@@ -115,7 +117,7 @@ type GradeResult struct {
 }
 
 func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizdomain.QuizDetail, error) {
-	if input.SubjectID == "" || input.OwnerID == "" || strings.TrimSpace(input.Title) == "" || !validExamType(input.ExamType) {
+	if input.SubjectID == "" || input.OwnerID == "" || strings.TrimSpace(input.Title) == "" || !validExamType(input.ExamType) || !validKKM(input.KKM) {
 		return quizdomain.QuizDetail{}, domain.ErrInvalid
 	}
 	if input.StartTime != nil && input.EndTime != nil && !input.StartTime.Before(*input.EndTime) {
@@ -156,6 +158,7 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 		StartTime:      input.StartTime,
 		EndTime:        input.EndTime,
 		MaxScore:       maxScore,
+		KKM:            input.KKM,
 	})
 	if err != nil {
 		uc.logError(err, "quiz_create", nil)
@@ -180,7 +183,7 @@ func (uc *UseCase) CreateQuiz(ctx context.Context, input CreateQuizInput) (quizd
 }
 
 func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQuizInput) (quizdomain.QuizDetail, error) {
-	if input.SubjectID == "" || strings.TrimSpace(input.Title) == "" || !validExamType(input.ExamType) {
+	if input.SubjectID == "" || strings.TrimSpace(input.Title) == "" || !validExamType(input.ExamType) || !validKKM(input.KKM) {
 		return quizdomain.QuizDetail{}, domain.ErrInvalid
 	}
 	if input.StartTime != nil && input.EndTime != nil && !input.StartTime.Before(*input.EndTime) {
@@ -215,6 +218,7 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 		return quizdomain.QuizDetail{}, err
 	}
 	previousMaxScore := quizMaxScore(quiz)
+	previousKKM := quiz.KKM
 	quiz.SubjectID = input.SubjectID
 	quiz.ClassID = input.ClassID
 	quiz.Title = strings.TrimSpace(input.Title)
@@ -225,10 +229,11 @@ func (uc *UseCase) UpdateQuiz(ctx context.Context, quizID string, input UpdateQu
 	quiz.StartTime = input.StartTime
 	quiz.EndTime = input.EndTime
 	quiz.MaxScore = maxScore
+	quiz.KKM = input.KKM
 	// Rescale before saving: a failed run is then redone by retrying the request,
 	// and it still sees the question set the students actually answered.
-	if newMaxScore := quizMaxScore(quiz); newMaxScore != previousMaxScore {
-		if err := uc.rescaleAttempts(ctx, quizID, newMaxScore); err != nil {
+	if newMaxScore := quizMaxScore(quiz); newMaxScore != previousMaxScore || !equalKKM(previousKKM, quiz.KKM) {
+		if err := uc.rescaleAttempts(ctx, quizID, newMaxScore, quiz.KKM); err != nil {
 			uc.logError(err, "quiz_update_rescale", logrus.Fields{"quiz_id": quizID})
 			return quizdomain.QuizDetail{}, err
 		}
@@ -532,6 +537,7 @@ func (uc *UseCase) SubmitAttempt(ctx context.Context, attemptID, studentUserID s
 	now := time.Now()
 	attempt.SubmittedAt = &now
 	attempt.Score = &score
+	attempt.Lulus = meetsKKM(score, quiz.KKM)
 	if essayPending {
 		attempt.Status = quizdomain.QuizAttemptStatusSubmitted
 	} else {
@@ -878,7 +884,11 @@ func assembleResult(attempt quizdomain.Attempt, qqList []quizdomain.QuizQuestion
 	return quizdomain.AttemptResult{Attempt: attempt, EssayPending: essayPending, Answers: answers}
 }
 
-func (uc *UseCase) rescaleAttempts(ctx context.Context, quizID string, maxScore float64) error {
+func (uc *UseCase) rescaleAttempts(ctx context.Context, quizID string, maxScore float64, kkms ...*float64) error {
+	var kkm *float64
+	if len(kkms) > 0 {
+		kkm = kkms[0]
+	}
 	attempts, err := uc.attempts.ListByQuizID(ctx, quizID)
 	if err != nil {
 		return err
@@ -899,7 +909,7 @@ func (uc *UseCase) rescaleAttempts(ctx context.Context, quizID string, maxScore 
 		if attempt.Status == quizdomain.QuizAttemptStatusInProgress {
 			continue
 		}
-		if err := uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints); err != nil {
+		if err := uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints, kkm); err != nil {
 			return err
 		}
 	}
@@ -919,10 +929,14 @@ func (uc *UseCase) recompute(ctx context.Context, attempt quizdomain.QuizAttempt
 	for _, qq := range qqList {
 		maxPoints += questionPoints(questionsByID[qq.QuestionID])
 	}
-	return uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints)
+	quiz, err := uc.quizzes.FindByID(ctx, attempt.QuizID)
+	if err != nil {
+		return err
+	}
+	return uc.recomputeLoaded(ctx, attempt, maxScore, maxPoints, quiz.KKM)
 }
 
-func (uc *UseCase) recomputeLoaded(ctx context.Context, attempt quizdomain.QuizAttempt, maxScore, maxPoints float64) error {
+func (uc *UseCase) recomputeLoaded(ctx context.Context, attempt quizdomain.QuizAttempt, maxScore, maxPoints float64, kkm *float64) error {
 	answerList, err := uc.answers.ListByAttemptID(ctx, attempt.ID)
 	if err != nil {
 		return err
@@ -938,6 +952,7 @@ func (uc *UseCase) recomputeLoaded(ctx context.Context, attempt quizdomain.QuizA
 	}
 	score := scaledScore(sum, maxPoints, maxScore)
 	attempt.Score = &score
+	attempt.Lulus = meetsKKM(score, kkm)
 	if essayPending || attempt.SubmittedAt == nil {
 		attempt.Status = quizdomain.QuizAttemptStatusSubmitted
 	} else {
@@ -1013,7 +1028,23 @@ func attemptView(attempt quizdomain.QuizAttempt, quizTitle string) quizdomain.At
 		SubmittedAt:   attempt.SubmittedAt,
 		Status:        attempt.Status,
 		Score:         attempt.Score,
+		Lulus:         attempt.Lulus,
 	}
+}
+
+func validKKM(kkm *float64) bool {
+	return kkm == nil || (*kkm >= 0 && *kkm <= 100)
+}
+
+func meetsKKM(score float64, kkm *float64) bool {
+	return kkm != nil && score >= *kkm
+}
+
+func equalKKM(left, right *float64) bool {
+	if left == nil || right == nil {
+		return left == nil && right == nil
+	}
+	return *left == *right
 }
 
 func validExamType(examType quizdomain.QuizExamType) bool {

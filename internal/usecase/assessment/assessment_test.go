@@ -263,7 +263,8 @@ func TestAssessment_Create(t *testing.T) {
 
 func TestAssessment_ListAndListScores(t *testing.T) {
 	uc, asmRepo, scrRepo, _, _, _, _ := setupAssessmentUseCase()
-	asmRepo.assessments["asm-1"] = assessmentdomain.Assessment{ID: "asm-1", Kind: "UAS"}
+	kkm := 75.0
+	asmRepo.assessments["asm-1"] = assessmentdomain.Assessment{ID: "asm-1", Kind: "UAS", KKM: &kkm}
 
 	// List assessments
 	list, total, err := uc.List(context.Background(), assessmentdomain.AssessmentFilter{}, 1, 10)
@@ -287,13 +288,17 @@ func TestAssessment_ListAndListScores(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if sTotal != 1 || len(scores) != 1 {
-		t.Fatalf("expected 1 score detail, got %d", len(scores))
+		t.Fatalf("expected 1 score detail, got %d", sTotal)
+	}
+	if scores[0].KKM == nil || *scores[0].KKM != 75 || scores[0].Passed == nil || !*scores[0].Passed {
+		t.Fatalf("unexpected score evaluation: %+v", scores[0])
 	}
 }
 
 func TestAssessment_UpsertScore(t *testing.T) {
 	uc, asmRepo, _, _, _, stdRepo, _ := setupAssessmentUseCase()
-	asmRepo.assessments["asm-1"] = assessmentdomain.Assessment{ID: "asm-1", ClassID: "cls-1"}
+	kkm := 75.0
+	asmRepo.assessments["asm-1"] = assessmentdomain.Assessment{ID: "asm-1", ClassID: "cls-1", KKM: &kkm}
 
 	// Invalid score NaN
 	_, err := uc.UpsertScore(context.Background(), "asm-1", "stu-1", "teacher-1", math.NaN())
@@ -328,7 +333,14 @@ func TestAssessment_UpsertScore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if scoreDetail.Score != 85.5 || scoreDetail.StudentName != "Student One" {
+	if scoreDetail.Score != 85.5 || scoreDetail.StudentName != "Student One" || scoreDetail.KKM == nil || *scoreDetail.KKM != 75 || scoreDetail.Passed == nil || !*scoreDetail.Passed {
 		t.Fatalf("unexpected score detail: %+v", scoreDetail)
+	}
+	below, err := uc.UpsertScore(context.Background(), "asm-1", "stu-1", "teacher-1", 70)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if below.Passed == nil || *below.Passed {
+		t.Fatalf("expected score below KKM to fail: %+v", below)
 	}
 }

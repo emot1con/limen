@@ -64,15 +64,21 @@ func (uc *UseCase) Create(ctx context.Context, input CreateInput) (assessmentdom
 }
 
 func (uc *UseCase) ListScores(ctx context.Context, assessmentID string, page, pageSize int) ([]assessmentdomain.ScoreDetail, int64, error) {
-	if _, err := uc.assessments.FindByID(ctx, assessmentID); err != nil {
+	assessment, err := uc.assessments.FindByID(ctx, assessmentID)
+	if err != nil {
 		uc.logError(err, "assessment_get_for_scores", logrus.Fields{"assessment_id": assessmentID})
 		return nil, 0, err
 	}
 	items, total, err := uc.scores.List(ctx, assessmentID, pageSize, (page-1)*pageSize)
 	if err != nil {
 		uc.logError(err, "assessment_list_scores", logrus.Fields{"assessment_id": assessmentID})
+		return items, total, err
 	}
-	return items, total, err
+	for i := range items {
+		items[i].KKM = assessment.KKM
+		items[i].Passed = scorePassed(items[i].Score, assessment.KKM)
+	}
+	return items, total, nil
 }
 
 func (uc *UseCase) UpsertScore(ctx context.Context, assessmentID, studentUserID, updatedBy string, score float64) (assessmentdomain.ScoreDetail, error) {
@@ -100,8 +106,19 @@ func (uc *UseCase) UpsertScore(ctx context.Context, assessmentID, studentUserID,
 	item, err := uc.scores.FindDetail(ctx, assessmentID, studentUserID)
 	if err != nil {
 		uc.logError(err, "assessment_get_updated_score", logrus.Fields{"assessment_id": assessmentID, "student_id": studentUserID})
+		return assessmentdomain.ScoreDetail{}, err
 	}
-	return item, err
+	item.KKM = assessment.KKM
+	item.Passed = scorePassed(item.Score, assessment.KKM)
+	return item, nil
+}
+
+func scorePassed(score float64, kkm *float64) *bool {
+	if kkm == nil {
+		return nil
+	}
+	passed := score >= *kkm
+	return &passed
 }
 
 func (uc *UseCase) validateReferences(ctx context.Context, classID, subjectID, teacherID string) error {

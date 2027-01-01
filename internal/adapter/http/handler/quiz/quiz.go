@@ -51,6 +51,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		EndTime        *string  `json:"endTime"`
 		RemedialQuizID *string  `json:"remedialQuizId"`
 		MaxScore       *float64 `json:"maxScore"`
+		KKM            *float64 `json:"kkm"`
 		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -90,6 +91,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
 	validateMaxScore(examType, req.MaxScore, &fields)
+	validateKKM(req.KKM, &fields)
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
@@ -112,6 +114,7 @@ func (h *QuizHandler) CreateQuiz(c *gin.Context) {
 		EndTime:        endTime,
 		RemedialQuizID: req.RemedialQuizID,
 		MaxScore:       req.MaxScore,
+		KKM:            req.KKM,
 		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
@@ -146,6 +149,12 @@ func validateMaxScore(examType quizdomain.QuizExamType, maxScore *float64, field
 	}
 }
 
+func validateKKM(kkm *float64, fields *[]response.FieldError) {
+	if kkm != nil && (*kkm < 0 || *kkm > 100) {
+		*fields = append(*fields, response.FieldError{Field: "kkm", Message: "must be between 0 and 100"})
+	}
+}
+
 func parseTimePtr(raw *string, field string, fields *[]response.FieldError) (*time.Time, bool) {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil, true
@@ -175,6 +184,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		EndTime        *string  `json:"endTime"`
 		RemedialQuizID *string  `json:"remedialQuizId"`
 		MaxScore       *float64 `json:"maxScore"`
+		KKM            *float64 `json:"kkm"`
 		QuestionIDs    []string `json:"questionIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -214,6 +224,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		fields = append(fields, response.FieldError{Field: "remedialQuizId", Message: "must be a UUID"})
 	}
 	validateMaxScore(examType, req.MaxScore, &fields)
+	validateKKM(req.KKM, &fields)
 	if len(fields) > 0 {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
@@ -236,6 +247,7 @@ func (h *QuizHandler) UpdateQuiz(c *gin.Context) {
 		EndTime:        endTime,
 		RemedialQuizID: req.RemedialQuizID,
 		MaxScore:       req.MaxScore,
+		KKM:            req.KKM,
 		QuestionIDs:    req.QuestionIDs,
 	})
 	if err != nil {
@@ -653,7 +665,7 @@ func validAttemptStatus(status quizdomain.QuizAttemptStatus) bool {
 }
 
 func quizSummaryJSON(item quizdomain.QuizSummary) gin.H {
-	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "maxScore": item.MaxScore}
+	return gin.H{"id": item.ID, "title": item.Title, "subjectId": item.SubjectID, "classId": item.ClassID, "description": item.Description, "examType": item.ExamType, "remedialQuizId": item.RemedialQuizID, "maxScore": item.MaxScore, "kkm": item.KKM}
 }
 
 func quizDetailJSON(item quizdomain.QuizDetail) gin.H {
@@ -686,6 +698,7 @@ func attemptJSON(item quizdomain.Attempt) gin.H {
 		"submittedAt":   item.SubmittedAt,
 		"status":        item.Status,
 		"score":         item.Score,
+		"lulus":         item.Lulus,
 	}
 }
 
