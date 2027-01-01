@@ -101,6 +101,7 @@ type quizQuestionRepoMock struct {
 	items      []quizdomain.QuizQuestion
 	listErr    error
 	replaceErr error
+	listCalls  int
 }
 
 func (m *quizQuestionRepoMock) Add(_ context.Context, item quizdomain.QuizQuestion) error {
@@ -119,6 +120,7 @@ func (m *quizQuestionRepoMock) Replace(_ context.Context, quizID string, questio
 	return nil
 }
 func (m *quizQuestionRepoMock) ListByQuizID(_ context.Context, quizID string) ([]quizdomain.QuizQuestion, error) {
+	m.listCalls++
 	if m.listErr != nil {
 		return nil, m.listErr
 	}
@@ -317,13 +319,15 @@ func (*studentRepoMock) ListByClassID(context.Context, string) ([]academicdomain
 }
 
 type bankRepoMock struct {
-	banks map[string]quizdomain.QuestionBank
+	banks          map[string]quizdomain.QuestionBank
+	listByIDsCalls int
 }
 
 func (m *bankRepoMock) Create(context.Context, quizdomain.QuestionBank) (string, error) {
 	return "", nil
 }
 func (m *bankRepoMock) ListByIDs(_ context.Context, ids []string) ([]quizdomain.QuestionBank, error) {
+	m.listByIDsCalls++
 	banks := make([]quizdomain.QuestionBank, 0, len(ids))
 	for _, id := range ids {
 		bank, ok := m.banks[id]
@@ -691,6 +695,22 @@ func TestCreateQuizValidatesQuestionBankSubject(t *testing.T) {
 	}
 }
 
+func TestValidateQuestionIDsLoadsBanksInBatch(t *testing.T) {
+	uc, _, questions, _, _, _, _ := newQuizUseCase()
+	questions.questions["q-1"] = quizdomain.Question{ID: "q-1", BankID: "bank-1"}
+	questions.questions["q-2"] = quizdomain.Question{ID: "q-2", BankID: "bank-1"}
+	questions.questions["q-3"] = quizdomain.Question{ID: "q-3", BankID: "bank-2"}
+	uc.banks.(*bankRepoMock).banks["bank-1"] = quizdomain.QuestionBank{ID: "bank-1", SubjectID: "subject-1"}
+	uc.banks.(*bankRepoMock).banks["bank-2"] = quizdomain.QuestionBank{ID: "bank-2", SubjectID: "subject-1"}
+
+	if err := uc.validateQuestionIDs(context.Background(), "subject-1", []string{"q-1", "q-2", "q-3"}); err != nil {
+		t.Fatal(err)
+	}
+	if calls := uc.banks.(*bankRepoMock).listByIDsCalls; calls != 1 {
+		t.Fatalf("expected one bulk bank lookup, got %d", calls)
+	}
+}
+
 func TestUpdateQuizReplacesQuestionOrder(t *testing.T) {
 	uc, quizzes, questions, quizQuestions, _, _, cacheMock := newQuizUseCase()
 	quizzes.quizzes["quiz-1"] = quizdomain.Quiz{ID: "quiz-1", SubjectID: "subject-1", OwnerID: "teacher-1", Title: "Quiz", ExamType: quizdomain.QuizExamTypePractice}
@@ -717,6 +737,38 @@ func TestUpdateQuizReplacesQuestionOrder(t *testing.T) {
 	}
 	if cacheMock.bumps != 1 {
 		t.Fatalf("expected cache invalidation, got %d", cacheMock.bumps)
+	}
+}
+
+func TestRescaleAttemptsLoadsQuestionsOnce(t *testing.T) {
+	uc, _, questions, quizQuestions, attempts, answers, _ := newQuizUseCase()
+	questions.questions["q-1"] = quizdomain.Question{ID: "q-1", Points: 2}
+	questions.questions["q-2"] = quizdomain.Question{ID: "q-2", Points: 3}
+	quizQuestions.items = []quizdomain.QuizQuestion{
+		{QuizID: "quiz-1", QuestionID: "q-1", QuestionNumber: 1},
+		{QuizID: "quiz-1", QuestionID: "q-2", QuestionNumber: 2},
+	}
+	submittedAt := time.Now()
+	attempts.items["attempt-1"] = quizdomain.QuizAttempt{ID: "attempt-1", QuizID: "quiz-1", Status: quizdomain.QuizAttemptStatusGraded, SubmittedAt: &submittedAt}
+	attempts.items["attempt-2"] = quizdomain.QuizAttempt{ID: "attempt-2", QuizID: "quiz-1", Status: quizdomain.QuizAttemptStatusSubmitted, SubmittedAt: &submittedAt}
+	attempts.items["attempt-3"] = quizdomain.QuizAttempt{ID: "attempt-3", QuizID: "quiz-1", Status: quizdomain.QuizAttemptStatusInProgress}
+	answers.items["attempt-1/q-1"] = quizdomain.QuizAnswer{AttemptID: "attempt-1", QuestionID: "q-1", Score: floatPtr(2)}
+	answers.items["attempt-2/q-1"] = quizdomain.QuizAnswer{AttemptID: "attempt-2", QuestionID: "q-1", Score: floatPtr(1)}
+
+	if err := uc.rescaleAttempts(context.Background(), "quiz-1", 100); err != nil {
+		t.Fatal(err)
+	}
+	if quizQuestions.listCalls != 1 {
+		t.Fatalf("expected one question-list query, got %d", quizQuestions.listCalls)
+	}
+	if attempts.items["attempt-1"].Score == nil || *attempts.items["attempt-1"].Score != 40 {
+		t.Fatalf("unexpected first rescaled score: %#v", attempts.items["attempt-1"].Score)
+	}
+	if attempts.items["attempt-2"].Score == nil || *attempts.items["attempt-2"].Score != 20 {
+		t.Fatalf("unexpected second rescaled score: %#v", attempts.items["attempt-2"].Score)
+	}
+	if attempts.items["attempt-3"].Score != nil {
+		t.Fatalf("in-progress attempt should not be rescaled: %#v", attempts.items["attempt-3"].Score)
 	}
 }
 
