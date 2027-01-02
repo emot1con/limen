@@ -83,8 +83,19 @@ type TeachingAssignment struct {
 	UpdatedAt     time.Time
 }
 
+type Semester struct {
+	ID           string
+	AcademicYear string // "2026/2027"
+	Term         int16  // 1 = ganjil, 2 = genap
+	StartDate    time.Time
+	EndDate      time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type Schedule struct {
 	ID            string
+	SemesterID    string
 	ClassID       string
 	SubjectID     string
 	TeacherUserID *string
@@ -135,7 +146,17 @@ type TeachingAssignmentRepository interface {
 	Delete(context.Context, string) error
 }
 
+type SemesterRepository interface {
+	Create(context.Context, Semester) (string, error)
+	FindByID(context.Context, string) (Semester, error)
+	List(context.Context, int, int) ([]Semester, int64, error)
+	Update(context.Context, Semester) error
+	// Delete returns domain.ErrConflict while schedules still use the semester.
+	Delete(context.Context, string) error
+}
+
 type ScheduleFilter struct {
+	SemesterID string
 	ClassID    string
 	SubjectID  string
 	Kind       ScheduleKind

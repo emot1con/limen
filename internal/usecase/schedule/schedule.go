@@ -16,6 +16,7 @@ import (
 
 type UseCase struct {
 	schedules academicdomain.ScheduleRepository
+	semesters academicdomain.SemesterRepository
 	classes   academicdomain.ClassRepository
 	subjects  academicdomain.SubjectRepository
 	users     userdomain.UserRepository
@@ -24,14 +25,15 @@ type UseCase struct {
 	logger    *logrus.Logger
 }
 
-func NewUseCase(schedules academicdomain.ScheduleRepository, classes academicdomain.ClassRepository, subjects academicdomain.SubjectRepository, users userdomain.UserRepository, c cache.Cache, ttl time.Duration, logger *logrus.Logger) *UseCase {
+func NewUseCase(schedules academicdomain.ScheduleRepository, semesters academicdomain.SemesterRepository, classes academicdomain.ClassRepository, subjects academicdomain.SubjectRepository, users userdomain.UserRepository, c cache.Cache, ttl time.Duration, logger *logrus.Logger) *UseCase {
 	if logger == nil {
 		logger = logrus.StandardLogger()
 	}
-	return &UseCase{schedules: schedules, classes: classes, subjects: subjects, users: users, cache: c, ttl: ttl, logger: logger}
+	return &UseCase{schedules: schedules, semesters: semesters, classes: classes, subjects: subjects, users: users, cache: c, ttl: ttl, logger: logger}
 }
 
 type ScheduleInput struct {
+	SemesterID                             string // empty means unchanged on update
 	ClassID, SubjectID, StartTime, EndTime string
 	TeacherUserID                          *string
 	DayOfWeek                              int16
@@ -44,7 +46,7 @@ const groupSchedules = "schedules"
 func (uc *UseCase) ListSchedules(ctx context.Context, filter academicdomain.ScheduleFilter, page, pageSize int) ([]academicdomain.Schedule, int64, error) {
 	if uc.cache != nil {
 		ver, _ := uc.cache.GetVersion(ctx, groupSchedules)
-		params := fmt.Sprintf("class=%s&subject=%s&kind=%s&days=%v&page=%d&pageSize=%d", filter.ClassID, filter.SubjectID, filter.Kind, filter.DayOfWeeks, page, pageSize)
+		params := fmt.Sprintf("semester=%s&class=%s&subject=%s&kind=%s&days=%v&page=%d&pageSize=%d", filter.SemesterID, filter.ClassID, filter.SubjectID, filter.Kind, filter.DayOfWeeks, page, pageSize)
 		key := cache.KeyWithHash(groupSchedules, ver, params)
 
 		var cached struct {
@@ -64,7 +66,7 @@ func (uc *UseCase) ListSchedules(ctx context.Context, filter academicdomain.Sche
 
 	if uc.cache != nil {
 		ver, _ := uc.cache.GetVersion(ctx, groupSchedules)
-		params := fmt.Sprintf("class=%s&subject=%s&kind=%s&days=%v&page=%d&pageSize=%d", filter.ClassID, filter.SubjectID, filter.Kind, filter.DayOfWeeks, page, pageSize)
+		params := fmt.Sprintf("semester=%s&class=%s&subject=%s&kind=%s&days=%v&page=%d&pageSize=%d", filter.SemesterID, filter.ClassID, filter.SubjectID, filter.Kind, filter.DayOfWeeks, page, pageSize)
 		key := cache.KeyWithHash(groupSchedules, ver, params)
 		_ = uc.cache.Set(ctx, key, struct {
 			Items []academicdomain.Schedule
@@ -165,6 +167,9 @@ func (uc *UseCase) DeleteSchedule(ctx context.Context, id string) error {
 }
 
 func (uc *UseCase) scheduleFromInput(item academicdomain.Schedule, input ScheduleInput, classSet, subjectSet, teacherSet, daySet, startSet, endSet bool) (academicdomain.Schedule, error) {
+	if input.SemesterID != "" {
+		item.SemesterID = strings.TrimSpace(input.SemesterID)
+	}
 	if classSet {
 		item.ClassID = strings.TrimSpace(input.ClassID)
 	}
@@ -194,13 +199,17 @@ func (uc *UseCase) scheduleFromInput(item academicdomain.Schedule, input Schedul
 		}
 		item.EndTime = value
 	}
-	if item.ClassID == "" || item.SubjectID == "" {
+	if item.SemesterID == "" || item.ClassID == "" || item.SubjectID == "" {
 		return item, domain.ErrInvalid
 	}
 	return item, nil
 }
 
 func (uc *UseCase) validateScheduleReferences(ctx context.Context, item academicdomain.Schedule) error {
+	if _, err := uc.semesters.FindByID(ctx, item.SemesterID); err != nil {
+		uc.logError(err, "schedule_validate_semester", logrus.Fields{"semester_id": item.SemesterID})
+		return err
+	}
 	if _, err := uc.classes.FindByID(ctx, item.ClassID); err != nil {
 		uc.logError(err, "schedule_validate_class", logrus.Fields{"class_id": item.ClassID})
 		return err

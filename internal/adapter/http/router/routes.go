@@ -15,6 +15,7 @@ import (
 	"limen/internal/adapter/http/handler/quiz"
 	"limen/internal/adapter/http/handler/report"
 	"limen/internal/adapter/http/handler/schedule"
+	"limen/internal/adapter/http/handler/semester"
 	"limen/internal/adapter/http/middleware"
 	postgresacademic "limen/internal/adapter/persistence/postgres/academic"
 	postgresassessment "limen/internal/adapter/persistence/postgres/assessment"
@@ -43,6 +44,7 @@ import (
 	quizuc "limen/internal/usecase/quiz"
 	reportsuc "limen/internal/usecase/reports"
 	scheduleuc "limen/internal/usecase/schedule"
+	semesteruc "limen/internal/usecase/semester"
 	settingsuc "limen/internal/usecase/settings"
 	useruc "limen/internal/usecase/user"
 
@@ -134,8 +136,17 @@ func New(postgresDB *gorm.DB, redisClient *redis.Client, cacheClient cache.Cache
 	authRead.GET("/students/:studentId", sensitiveReadLimiter, academicHandler.GetStudent)
 	adminWrite.PATCH("/students/:studentId", writeLimiter, academicHandler.UpdateStudent)
 
+	semesterRepo := postgresacademic.NewSemesterRepository(postgresDB)
+	semesterHandler := semester.NewSemesterHandler(semesteruc.NewUseCase(semesterRepo, logger))
+
+	authRead.GET("/semesters", masterReadLimiter, semesterHandler.List)
+	adminWrite.POST("/semesters", writeLimiter, semesterHandler.Create)
+	adminWrite.PUT("/semesters/:semesterId", writeLimiter, semesterHandler.Update)
+	adminWrite.DELETE("/semesters/:semesterId", writeLimiter, semesterHandler.Delete)
+
 	scheduleHandler := schedule.NewScheduleHandler(scheduleuc.NewUseCase(
 		postgresacademic.NewScheduleRepository(postgresDB),
+		semesterRepo,
 		postgresacademic.NewClassRepository(postgresDB),
 		postgresacademic.NewSubjectRepository(postgresDB),
 		userRepo,

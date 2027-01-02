@@ -132,7 +132,8 @@ Autentikasi memakai sesi berbasis cookie. Endpoint tulis yang sudah masuk membut
 | Perangkat | `GET`, `POST /devices`, `PUT /devices/:deviceId` |
 | Pengguna | `GET`, `POST /users`, `GET`, `PUT /users/:userId` |
 | Akademik | `GET`, `POST`, `PUT /classes`; `GET`, `POST /subjects`; `GET /students`; `GET`, `PATCH /students/:studentId` |
-| Jadwal | `GET`, `POST /schedules`; `PUT`, `DELETE /schedules/:scheduleId` |
+| Semester | `GET`, `POST /semesters`; `PUT`, `DELETE /semesters/:semesterId` |
+| Jadwal | `GET`, `POST /schedules`; `PUT`, `DELETE /schedules/:scheduleId`. `semesterId` wajib saat membuat jadwal dan bisa dipakai sebagai filter, mis. `GET /schedules?semesterId=<uuid>&kind=pelajaran` |
 | Penugasan | `GET`, `POST /teaching-assignments` |
 | Minat bakat | `GET /students/:studentId/aptitude-results`; `POST /students/:studentId/target-majors` |
 | Passing grade | `GET /passing-grades`; `GET /passing-grades/:passingGradeId` |

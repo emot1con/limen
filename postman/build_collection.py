@@ -192,6 +192,7 @@ def build_collection():
             {"key": "sample_deviceId", "value": "b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e", "type": "string", "description": "Contoh UUID Device"},
             {"key": "sample_classId", "value": "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f", "type": "string", "description": "Contoh UUID Class"},
             {"key": "sample_subjectId", "value": "d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90", "type": "string", "description": "Contoh UUID Subject"},
+            {"key": "sample_semesterId", "value": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "type": "string", "description": "Contoh UUID Semester"},
             {"key": "sample_scheduleId", "value": "e5f6a7b8-9c0d-1e2f-3a4b-5c6d7e8f901a", "type": "string", "description": "Contoh UUID Schedule"},
             {"key": "sample_assessmentId", "value": "f6a7b89c-0d1e-2f3a-4b5c-6d7e8f901a2b", "type": "string", "description": "Contoh UUID Assessment"},
             {"key": "sample_assignmentId", "value": "a7b89c0d-1e2f-3a4b-5c6d-7e8f901a2b3c", "type": "string", "description": "Contoh UUID Assignment"},
@@ -947,16 +948,63 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
         "description": "Pengelolaan jadwal kegiatan belajar mengajar dan ujian.",
         "item": [
             make_request(
+                name='List Semesters',
+                method='GET',
+                path='/api/v1/semesters',
+                description='Daftar semester, terbaru di atas. term: 1 = ganjil, 2 = genap. Menyimpan id semester pertama ke sample_semesterId.',
+                query=[{'key': 'page', 'value': '1'}, {'key': 'pageSize', 'value': '20'}],
+                test_script='\nconst data = pm.response.json().data;\nconst semester = data[0];\nif (semester) {\n    pm.collectionVariables.set("sample_semesterId", semester.id);\n}\n',
+                examples=[{'name': '200 OK - Semesters List', 'code': 200, 'status': 'OK', 'body': {'items': [{'id': '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 'academicYear': '2026/2027', 'term': 2, 'startDate': '2027-01-01', 'endDate': '2027-06-30'}], 'total': 1, 'page': 1, 'pageSize': 20}}]
+            ),
+            make_request(
+                name='Create Semester',
+                method='POST',
+                path='/api/v1/semesters',
+                description='Menambahkan semester (admin). Kombinasi academicYear dan term harus unik. Menyimpan id ke sample_semesterId.',
+                body={'academicYear': '2027/2028', 'term': 1, 'startDate': '2027-07-12', 'endDate': '2027-12-18'},
+                csrf=True,
+                test_script='\nconst data = pm.response.json().data;\nconst semester = data;\nif (semester) {\n    pm.collectionVariables.set("sample_semesterId", semester.id);\n}\n',
+                examples=[{'name': '201 Created - Semester Created', 'code': 201, 'status': 'Created', 'body': {'id': '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 'academicYear': '2027/2028', 'term': 1, 'startDate': '2027-07-12', 'endDate': '2027-12-18'}}, {'name': '409 Conflict - Semester Already Exists', 'code': 409, 'status': 'Conflict', 'body': {'code': 'CONFLICT', 'message': 'resource already exists', 'details': {'fields': [{'field': 'term', 'message': 'already exists'}]}}}]
+            ),
+            make_request(
+                name='Update Semester',
+                method='PUT',
+                path='/api/v1/semesters/:semesterId',
+                description='Memperbarui semester (admin). Semua field opsional, minimal satu.',
+                variables=[{'key': 'semesterId', 'value': '{{sample_semesterId}}'}],
+                body={'startDate': '2027-01-04', 'endDate': '2027-06-26'},
+                csrf=True,
+                examples=[{'name': '200 OK - Semester Updated', 'code': 200, 'status': 'OK', 'body': {'id': '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 'academicYear': '2026/2027', 'term': 2, 'startDate': '2027-01-04', 'endDate': '2027-06-26'}}]
+            ),
+            make_request(
+                name='Delete Semester',
+                method='DELETE',
+                path='/api/v1/semesters/:semesterId',
+                description='Menghapus semester (admin). Ditolak dengan 409 jika masih dipakai jadwal.',
+                variables=[{'key': 'semesterId', 'value': '{{sample_semesterId}}'}],
+                csrf=True,
+                examples=[{'name': '204 No Content - Semester Deleted', 'code': 204, 'status': 'No Content', 'body': ''}, {'name': '409 Conflict - Semester In Use', 'code': 409, 'status': 'Conflict', 'body': {'code': 'CONFLICT', 'message': 'resource is in use'}}]
+            ),
+            make_request(
+                name='List Lesson Schedules by Semester',
+                method='GET',
+                path='/api/v1/schedules',
+                description='Jadwal pelajaran satu semester. Aktifkan classId untuk satu kelas saja.',
+                query=[{'key': 'semesterId', 'value': '{{sample_semesterId}}'}, {'key': 'kind', 'value': 'pelajaran'}, {'key': 'classId', 'value': '{{sample_classId}}', 'disabled': True}, {'key': 'page', 'value': '1'}, {'key': 'pageSize', 'value': '100'}],
+                examples=[{'name': '200 OK - Lesson Schedules', 'code': 200, 'status': 'OK', 'body': {'items': [{'id': 'e5f6a7b8-9c0d-1e2f-3a4b-5c6d7e8f901a', 'semesterId': '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 'classId': 'c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f', 'subjectId': 'd4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90', 'teacherUserId': 'a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d', 'dayOfWeek': 1, 'startTime': '07:30', 'endTime': '09:00', 'kind': 'pelajaran'}], 'total': 1, 'page': 1, 'pageSize': 100}}]
+            ),
+            make_request(
                 name="List Schedules",
                 method="GET",
                 path="/api/v1/schedules",
-                description="Melihat jadwal pelajaran berdasarkan kelas, mapel, hari (1-7), atau rentang tanggal.",
+                description="Melihat jadwal pelajaran berdasarkan semester, kelas, mapel, hari (1-7), atau rentang tanggal.",
                 query=[
                     {"key": "page", "value": "1"},
                     {"key": "pageSize", "value": "20"},
+                    {"key": "semesterId", "value": "{{sample_semesterId}}", "disabled": True},
                     {"key": "classId", "value": "{{sample_classId}}", "disabled": True},
                     {"key": "subjectId", "value": "{{sample_subjectId}}", "disabled": True},
-                    {"key": "kind", "value": "lesson", "disabled": True},
+                    {"key": "kind", "value": "pelajaran", "disabled": True},
                     {"key": "dayOfWeek", "value": "1", "disabled": True},
                     {"key": "dateFrom", "value": "2026-11-16", "disabled": True},
                     {"key": "dateTo", "value": "2026-11-20", "disabled": True}
@@ -970,13 +1018,14 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
                             "items": [
                                 {
                                     "id": "e5f6a7b8-9c0d-1e2f-3a4b-5c6d7e8f901a",
+                                    "semesterId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
                                     "classId": "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f",
                                     "subjectId": "d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90",
                                     "teacherUserId": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
                                     "dayOfWeek": 1,
                                     "startTime": "07:30",
                                     "endTime": "09:00",
-                                    "kind": "lesson"
+                                    "kind": "pelajaran"
                                 }
                             ],
                             "total": 1,
@@ -990,15 +1039,16 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
                 name="Create Schedule",
                 method="POST",
                 path="/api/v1/schedules",
-                description="Menambahkan jadwal pelajaran baru.",
+                description="Menambahkan jadwal pelajaran baru. semesterId wajib diisi.",
                 body={
+                    "semesterId": "{{sample_semesterId}}",
                     "classId": "{{sample_classId}}",
                     "subjectId": "{{sample_subjectId}}",
                     "teacherUserId": "{{sample_userId}}",
                     "dayOfWeek": 1,
                     "startTime": "07:30",
                     "endTime": "09:00",
-                    "kind": "lesson"
+                    "kind": "pelajaran"
                 },
                 csrf=True,
                 examples=[
@@ -1008,13 +1058,14 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
                         "status": "Created",
                         "body": {
                             "id": "e5f6a7b8-9c0d-1e2f-3a4b-5c6d7e8f901a",
+                            "semesterId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
                             "classId": "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f",
                             "subjectId": "d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90",
                             "teacherUserId": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
                             "dayOfWeek": 1,
                             "startTime": "07:30",
                             "endTime": "09:00",
-                            "kind": "lesson"
+                            "kind": "pelajaran"
                         }
                     }
                 ]
@@ -1023,13 +1074,13 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
                 name="Update Schedule",
                 method="PUT",
                 path="/api/v1/schedules/:scheduleId",
-                description="Memperbarui jam, hari, atau guru pengajar jadwal.",
+                description="Memperbarui semester, jam, hari, atau guru pengajar jadwal.",
                 variables=[{"key": "scheduleId", "value": "{{sample_scheduleId}}"}],
                 body={
                     "startTime": "08:00",
                     "endTime": "09:30",
                     "dayOfWeek": 1,
-                    "kind": "lesson"
+                    "kind": "pelajaran"
                 },
                 csrf=True,
                 examples=[
@@ -1039,13 +1090,14 @@ pm.cookies.jar().get(pm.variables.get("baseUrl"), "csrf", function (error, cooki
                         "status": "OK",
                         "body": {
                             "id": "e5f6a7b8-9c0d-1e2f-3a4b-5c6d7e8f901a",
+                            "semesterId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
                             "classId": "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f",
                             "subjectId": "d4e5f6a7-b89c-0d1e-2f3a-4b5c6d7e8f90",
                             "teacherUserId": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
                             "dayOfWeek": 1,
                             "startTime": "08:00",
                             "endTime": "09:30",
-                            "kind": "lesson"
+                            "kind": "pelajaran"
                         }
                     }
                 ]

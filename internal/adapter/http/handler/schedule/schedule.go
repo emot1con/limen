@@ -26,12 +26,13 @@ func (h *ScheduleHandler) ListSchedules(c *gin.Context) {
 		return
 	}
 	filter := academicdomain.ScheduleFilter{}
-	for _, key := range []string{"classId", "subjectId"} {
+	for _, key := range []string{"semesterId", "classId", "subjectId"} {
 		if value := c.Query(key); value != "" && !common.ValidUUID(value) {
 			common.UUIDError(c, key)
 			return
 		}
 	}
+	filter.SemesterID = c.Query("semesterId")
 	filter.ClassID, filter.SubjectID = c.Query("classId"), c.Query("subjectId")
 	if kind := c.Query("kind"); kind != "" {
 		filter.Kind = academicdomain.ScheduleKind(kind)
@@ -75,6 +76,7 @@ func (h *ScheduleHandler) ListSchedules(c *gin.Context) {
 
 func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 	var req struct {
+		SemesterID    string  `json:"semesterId"`
 		ClassID       string  `json:"classId"`
 		SubjectID     string  `json:"subjectId"`
 		StartTime     string  `json:"startTime"`
@@ -87,7 +89,7 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 		return
 	}
 	var fields []response.FieldError
-	for key, value := range map[string]string{"classId": req.ClassID, "subjectId": req.SubjectID} {
+	for key, value := range map[string]string{"semesterId": req.SemesterID, "classId": req.ClassID, "subjectId": req.SubjectID} {
 		if !common.ValidUUID(value) {
 			fields = append(fields, response.FieldError{Field: key, Message: "must be a UUID"})
 
@@ -106,7 +108,7 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fields...)
 		return
 	}
-	out, err := h.schedule.CreateSchedule(c.Request.Context(), scheduleuc.ScheduleInput{ClassID: req.ClassID, SubjectID: req.SubjectID, TeacherUserID: req.TeacherUserID, DayOfWeek: req.DayOfWeek, StartTime: req.StartTime, EndTime: req.EndTime, Kind: academicdomain.ScheduleKind(req.Kind)})
+	out, err := h.schedule.CreateSchedule(c.Request.Context(), scheduleuc.ScheduleInput{SemesterID: req.SemesterID, ClassID: req.ClassID, SubjectID: req.SubjectID, TeacherUserID: req.TeacherUserID, DayOfWeek: req.DayOfWeek, StartTime: req.StartTime, EndTime: req.EndTime, Kind: academicdomain.ScheduleKind(req.Kind)})
 	if err != nil {
 		common.WriteMappedError(c, err)
 		return
@@ -124,6 +126,7 @@ func (h *ScheduleHandler) UpdateSchedule(c *gin.Context) {
 		return
 	}
 	var req struct {
+		SemesterID    *string `json:"semesterId"`
 		ClassID       *string `json:"classId"`
 		SubjectID     *string `json:"subjectId"`
 		StartTime     *string `json:"startTime"`
@@ -137,6 +140,7 @@ func (h *ScheduleHandler) UpdateSchedule(c *gin.Context) {
 		common.ValidationBody(c)
 		return
 	}
+	_, semesterSet := raw["semesterId"]
 	_, classSet := raw["classId"]
 	_, subjectSet := raw["subjectId"]
 	_, teacherSet := raw["teacherUserId"]
@@ -144,11 +148,18 @@ func (h *ScheduleHandler) UpdateSchedule(c *gin.Context) {
 	_, startSet := raw["startTime"]
 	_, endSet := raw["endTime"]
 	_, kindSet := raw["kind"]
-	if !classSet && !subjectSet && !teacherSet && !daySet && !startSet && !endSet && !kindSet {
+	if !semesterSet && !classSet && !subjectSet && !teacherSet && !daySet && !startSet && !endSet && !kindSet {
 		response.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", response.FieldError{Field: "request", Message: "at least one field is required"})
 		return
 	}
 	input := scheduleuc.ScheduleInput{}
+	if semesterSet {
+		if req.SemesterID == nil || !common.ValidUUID(*req.SemesterID) {
+			common.UUIDError(c, "semesterId")
+			return
+		}
+		input.SemesterID = *req.SemesterID
+	}
 	if classSet {
 		if req.ClassID == nil {
 			common.UUIDError(c, "classId")
@@ -270,5 +281,5 @@ func validScheduleKind(kind academicdomain.ScheduleKind) bool {
 }
 
 func scheduleJSON(item academicdomain.Schedule) gin.H {
-	return gin.H{"id": item.ID, "classId": item.ClassID, "subjectId": item.SubjectID, "teacherUserId": item.TeacherUserID, "dayOfWeek": item.DayOfWeek, "startTime": item.StartTime.Format("15:04"), "endTime": item.EndTime.Format("15:04"), "kind": item.Kind}
+	return gin.H{"id": item.ID, "semesterId": item.SemesterID, "classId": item.ClassID, "subjectId": item.SubjectID, "teacherUserId": item.TeacherUserID, "dayOfWeek": item.DayOfWeek, "startTime": item.StartTime.Format("15:04"), "endTime": item.EndTime.Format("15:04"), "kind": item.Kind}
 }

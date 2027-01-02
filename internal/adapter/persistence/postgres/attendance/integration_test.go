@@ -78,7 +78,7 @@ func newFixture(t *testing.T) *fixture {
 	for i, u := range []string{f.s1, f.s2, f.s3} {
 		must(t, db.Exec(`INSERT INTO students(user_id,nis,class_id) VALUES(?,?,?)`, u, fmt.Sprintf("it-%s-%d", tag, i), f.class).Error)
 	}
-	must(t, db.Exec(`INSERT INTO schedules(class_id,subject_id,day_of_week,start_time,end_time,kind) VALUES(?,?,1,'07:00','08:00','pelajaran')`, f.class, f.subject).Error)
+	must(t, db.Exec(`INSERT INTO schedules(semester_id,class_id,subject_id,day_of_week,start_time,end_time,kind) VALUES((SELECT id FROM semesters WHERE deleted_at IS NULL LIMIT 1),?,?,1,'07:00','08:00','pelajaran')`, f.class, f.subject).Error)
 
 	f.deviceRepo = NewDeviceRepository(db)
 	f.hash = "hash-" + tag

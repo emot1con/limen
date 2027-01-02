@@ -14,6 +14,7 @@ import (
 
 type scheduleModel struct {
 	ID            string         `gorm:"column:id;primaryKey"`
+	SemesterID    string         `gorm:"column:semester_id"`
 	ClassID       string         `gorm:"column:class_id"`
 	SubjectID     string         `gorm:"column:subject_id"`
 	TeacherUserID *string        `gorm:"column:teacher_user_id"`
@@ -33,7 +34,7 @@ type ScheduleRepository struct{ db *gorm.DB }
 func NewScheduleRepository(db *gorm.DB) *ScheduleRepository { return &ScheduleRepository{db: db} }
 
 func (r *ScheduleRepository) Create(ctx context.Context, schedule academicdomain.Schedule) (string, error) {
-	model := scheduleModel{ClassID: schedule.ClassID, SubjectID: schedule.SubjectID, TeacherUserID: schedule.TeacherUserID, DayOfWeek: schedule.DayOfWeek, StartTime: schedule.StartTime.Format("15:04:05"), EndTime: schedule.EndTime.Format("15:04:05"), Kind: string(schedule.Kind)}
+	model := scheduleModel{SemesterID: schedule.SemesterID, ClassID: schedule.ClassID, SubjectID: schedule.SubjectID, TeacherUserID: schedule.TeacherUserID, DayOfWeek: schedule.DayOfWeek, StartTime: schedule.StartTime.Format("15:04:05"), EndTime: schedule.EndTime.Format("15:04:05"), Kind: string(schedule.Kind)}
 	if err := r.db.WithContext(ctx).Omit("ID", "CreatedAt", "UpdatedAt").Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).Create(&model).Error; err != nil {
 		return "", err
 	}
@@ -53,6 +54,9 @@ func (r *ScheduleRepository) FindByID(ctx context.Context, id string) (academicd
 
 func (r *ScheduleRepository) List(ctx context.Context, filter academicdomain.ScheduleFilter, limit, offset int) ([]academicdomain.Schedule, int64, error) {
 	query := r.db.WithContext(ctx).Model(&scheduleModel{})
+	if filter.SemesterID != "" {
+		query = query.Where("semester_id = ?", filter.SemesterID)
+	}
 	if filter.ClassID != "" {
 		query = query.Where("class_id = ?", filter.ClassID)
 	}
@@ -81,7 +85,7 @@ func (r *ScheduleRepository) List(ctx context.Context, filter academicdomain.Sch
 }
 
 func (r *ScheduleRepository) Update(ctx context.Context, schedule academicdomain.Schedule) error {
-	result := r.db.WithContext(ctx).Model(&scheduleModel{}).Where("id = ?", schedule.ID).Updates(map[string]interface{}{"class_id": schedule.ClassID, "subject_id": schedule.SubjectID, "teacher_user_id": schedule.TeacherUserID, "day_of_week": schedule.DayOfWeek, "start_time": schedule.StartTime.Format("15:04:05"), "end_time": schedule.EndTime.Format("15:04:05"), "kind": string(schedule.Kind), "updated_at": gorm.Expr("now()")})
+	result := r.db.WithContext(ctx).Model(&scheduleModel{}).Where("id = ?", schedule.ID).Updates(map[string]interface{}{"semester_id": schedule.SemesterID, "class_id": schedule.ClassID, "subject_id": schedule.SubjectID, "teacher_user_id": schedule.TeacherUserID, "day_of_week": schedule.DayOfWeek, "start_time": schedule.StartTime.Format("15:04:05"), "end_time": schedule.EndTime.Format("15:04:05"), "kind": string(schedule.Kind), "updated_at": gorm.Expr("now()")})
 	if result.Error != nil {
 		return result.Error
 	}
@@ -105,7 +109,7 @@ func (r *ScheduleRepository) Delete(ctx context.Context, id string) error {
 func (r *ScheduleRepository) toDomain(model scheduleModel) academicdomain.Schedule {
 	startTime, _ := time.Parse("15:04:05", model.StartTime)
 	endTime, _ := time.Parse("15:04:05", model.EndTime)
-	return academicdomain.Schedule{ID: model.ID, ClassID: model.ClassID, SubjectID: model.SubjectID, TeacherUserID: model.TeacherUserID, DayOfWeek: model.DayOfWeek, StartTime: startTime, EndTime: endTime, Kind: academicdomain.ScheduleKind(model.Kind), CreatedAt: model.CreatedAt, UpdatedAt: model.UpdatedAt}
+	return academicdomain.Schedule{ID: model.ID, SemesterID: model.SemesterID, ClassID: model.ClassID, SubjectID: model.SubjectID, TeacherUserID: model.TeacherUserID, DayOfWeek: model.DayOfWeek, StartTime: startTime, EndTime: endTime, Kind: academicdomain.ScheduleKind(model.Kind), CreatedAt: model.CreatedAt, UpdatedAt: model.UpdatedAt}
 }
 
 var _ academicdomain.ScheduleRepository = (*ScheduleRepository)(nil)

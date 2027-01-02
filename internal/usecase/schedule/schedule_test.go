@@ -50,6 +50,18 @@ func (m *mockScheduleRepo) Delete(_ context.Context, id string) error {
 	return nil
 }
 
+// mockSemesterRepo knows only "sem-1" and "sem-2".
+type mockSemesterRepo struct {
+	academicdomain.SemesterRepository
+}
+
+func (*mockSemesterRepo) FindByID(_ context.Context, id string) (academicdomain.Semester, error) {
+	if id != "sem-1" && id != "sem-2" {
+		return academicdomain.Semester{}, domain.ErrNotFound
+	}
+	return academicdomain.Semester{ID: id}, nil
+}
+
 type mockClassRepo struct {
 	classes map[string]academicdomain.Class
 }
@@ -142,7 +154,7 @@ func setupScheduleUseCase() (*UseCase, *mockScheduleRepo, *mockClassRepo, *mockS
 	memCache := &mockCache{}
 	logger := logrus.New()
 	logger.SetLevel(logrus.PanicLevel)
-	uc := NewUseCase(schRepo, clsRepo, subRepo, usrRepo, memCache, 10*time.Minute, logger)
+	uc := NewUseCase(schRepo, &mockSemesterRepo{}, clsRepo, subRepo, usrRepo, memCache, 10*time.Minute, logger)
 	return uc, schRepo, clsRepo, subRepo, usrRepo, memCache
 }
 
@@ -151,12 +163,13 @@ func TestSchedule_CreateSchedule(t *testing.T) {
 
 	// Invalid format of time
 	_, err := uc.CreateSchedule(context.Background(), ScheduleInput{
-		ClassID:   "cls-1",
-		SubjectID: "sub-1",
-		StartTime: "invalid-time",
-		EndTime:   "08:00",
-		DayOfWeek: 1,
-		Kind:      academicdomain.ScheduleKindLesson,
+		SemesterID: "sem-1",
+		ClassID:    "cls-1",
+		SubjectID:  "sub-1",
+		StartTime:  "invalid-time",
+		EndTime:    "08:00",
+		DayOfWeek:  1,
+		Kind:       academicdomain.ScheduleKindLesson,
 	})
 	if !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("expected ErrInvalid for invalid time format, got %v", err)
@@ -164,12 +177,13 @@ func TestSchedule_CreateSchedule(t *testing.T) {
 
 	// StartTime not before EndTime
 	_, err = uc.CreateSchedule(context.Background(), ScheduleInput{
-		ClassID:   "cls-1",
-		SubjectID: "sub-1",
-		StartTime: "09:00",
-		EndTime:   "08:00",
-		DayOfWeek: 1,
-		Kind:      academicdomain.ScheduleKindLesson,
+		SemesterID: "sem-1",
+		ClassID:    "cls-1",
+		SubjectID:  "sub-1",
+		StartTime:  "09:00",
+		EndTime:    "08:00",
+		DayOfWeek:  1,
+		Kind:       academicdomain.ScheduleKindLesson,
 	})
 	if !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("expected ErrInvalid when start >= end, got %v", err)
@@ -177,6 +191,7 @@ func TestSchedule_CreateSchedule(t *testing.T) {
 
 	teacherID := "teacher-1"
 	input := ScheduleInput{
+		SemesterID:    "sem-1",
 		ClassID:       "cls-1",
 		SubjectID:     "sub-1",
 		TeacherUserID: &teacherID,
@@ -226,13 +241,14 @@ func TestSchedule_ListAndUpdateAndDelete(t *testing.T) {
 	st, _ := time.Parse("15:04", "07:30")
 	et, _ := time.Parse("15:04", "09:00")
 	schRepo.schedules["sch-1"] = academicdomain.Schedule{
-		ID:        "sch-1",
-		ClassID:   "cls-1",
-		SubjectID: "sub-1",
-		DayOfWeek: 1,
-		StartTime: st,
-		EndTime:   et,
-		Kind:      academicdomain.ScheduleKindLesson,
+		ID:         "sch-1",
+		SemesterID: "sem-1",
+		ClassID:    "cls-1",
+		SubjectID:  "sub-1",
+		DayOfWeek:  1,
+		StartTime:  st,
+		EndTime:    et,
+		Kind:       academicdomain.ScheduleKindLesson,
 	}
 
 	// List schedules
@@ -264,5 +280,64 @@ func TestSchedule_ListAndUpdateAndDelete(t *testing.T) {
 	}
 	if _, ok := schRepo.schedules["sch-1"]; ok {
 		t.Fatal("expected schedule to be deleted")
+	}
+}
+
+func TestSchedule_Semester(t *testing.T) {
+	uc, schRepo, clsRepo, subRepo, _, _ := setupScheduleUseCase()
+	clsRepo.classes["cls-1"] = academicdomain.Class{ID: "cls-1"}
+	subRepo.subjects["sub-1"] = academicdomain.Subject{ID: "sub-1"}
+	input := ScheduleInput{ClassID: "cls-1", SubjectID: "sub-1", StartTime: "07:00", EndTime: "08:00", DayOfWeek: 1, Kind: academicdomain.ScheduleKindLesson}
+
+	if _, err := uc.CreateSchedule(context.Background(), input); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("missing semester: got %v", err)
+	}
+	input.SemesterID = "unknown"
+	if _, err := uc.CreateSchedule(context.Background(), input); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("unknown semester: got %v", err)
+	}
+	input.SemesterID = "sem-1"
+	created, err := uc.CreateSchedule(context.Background(), input)
+	if err != nil || created.SemesterID != "sem-1" {
+		t.Fatalf("create: %+v %v", created, err)
+	}
+	moved, err := uc.UpdateSchedule(context.Background(), created.ID, ScheduleInput{SemesterID: "sem-2"}, false, false, false, false, false, false, false)
+	if err != nil || moved.SemesterID != "sem-2" || schRepo.schedules[created.ID].SemesterID != "sem-2" {
+		t.Fatalf("move semester: %+v %v", moved, err)
+	}
+}
+
+func TestSchedule_UpdateAndDeleteErrors(t *testing.T) {
+	uc, schRepo, clsRepo, subRepo, _, memCache := setupScheduleUseCase()
+	clsRepo.classes["cls-1"] = academicdomain.Class{ID: "cls-1"}
+	subRepo.subjects["sub-1"] = academicdomain.Subject{ID: "sub-1"}
+	start, _ := time.Parse("15:04", "07:00")
+	schRepo.schedules["sch-1"] = academicdomain.Schedule{ID: "sch-1", SemesterID: "sem-1", ClassID: "cls-1", SubjectID: "sub-1", DayOfWeek: 1, StartTime: start, EndTime: start.Add(time.Hour), Kind: academicdomain.ScheduleKindLesson}
+	update := func(id string, input ScheduleInput, daySet, startSet, kindSet bool) error {
+		_, err := uc.UpdateSchedule(context.Background(), id, input, false, false, false, daySet, startSet, false, kindSet)
+		return err
+	}
+
+	if err := update("missing", ScheduleInput{}, false, false, false); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("missing schedule: %v", err)
+	}
+	for name, err := range map[string]error{
+		"bad day":         update("sch-1", ScheduleInput{DayOfWeek: 9}, true, false, false),
+		"bad start":       update("sch-1", ScheduleInput{StartTime: "x"}, false, true, false),
+		"start after end": update("sch-1", ScheduleInput{StartTime: "09:00"}, false, true, false),
+		"bad kind":        update("sch-1", ScheduleInput{Kind: "x"}, false, false, true),
+	} {
+		if !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := update("sch-1", ScheduleInput{SemesterID: "unknown"}, false, false, false); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("unknown semester: %v", err)
+	}
+	if err := update("sch-1", ScheduleInput{Kind: academicdomain.ScheduleKindExam}, false, false, true); err != nil {
+		t.Fatalf("change kind: %v", err)
+	}
+	if memCache.bumps != 1 {
+		t.Fatalf("only the successful update may invalidate the cache, got %d", memCache.bumps)
 	}
 }
