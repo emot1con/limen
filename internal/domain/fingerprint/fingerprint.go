@@ -28,7 +28,7 @@ type Repository interface {
 
 // TemplateInfo is the metadata of a stored template; the template bytes are never exposed.
 type TemplateInfo struct {
-	ID        int64     `json:"id"`
+	ID        int64     `json:"fingerprintId"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 

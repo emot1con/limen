@@ -193,7 +193,7 @@ func TestSubjectAndTemplateDeletion(t *testing.T) {
 	e.tpl.items = []fingerprintdomain.TemplateInfo{{ID: 4, CreatedAt: time.Unix(1, 0)}, {ID: 5}}
 	const uid = "00000000-0000-4000-8000-000000000001"
 	w := e.req("GET", "/subjects/"+uid, "", nil)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `"templateCount":2`) || strings.Contains(w.Body.String(), "template\":\"") {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"templateCount":2`) || !strings.Contains(w.Body.String(), `"fingerprintId":4`) || strings.Contains(w.Body.String(), `"id":`) || strings.Contains(w.Body.String(), "template\":\"") {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 	e.tpl.items = nil
