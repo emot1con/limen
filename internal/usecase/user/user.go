@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/sirupsen/logrus"
 	"limen/internal/domain"
@@ -244,21 +243,7 @@ func normalizeRoles(roles []string) ([]string, error) {
 }
 
 func validPassword(password string) bool {
-	if len(password) < 8 || len(password) > 128 {
-		return false
-	}
-	var lower, upper, digit bool
-	for _, r := range password {
-		switch {
-		case unicode.IsLower(r):
-			lower = true
-		case unicode.IsUpper(r):
-			upper = true
-		case unicode.IsDigit(r):
-			digit = true
-		}
-	}
-	return lower && upper && digit
+	return len(password) >= 8
 }
 
 func toUser(item userdomain.User, roles []string) User {

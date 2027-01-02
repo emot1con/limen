@@ -343,7 +343,7 @@ func userFields(email, phone, password, fullName string, roles []string, creatin
 			fields = append(fields, response.FieldError{Field: "phone", Message: "must use +62 followed by 8 to 13 digits"})
 		}
 		if !validPassword(password) {
-			fields = append(fields, response.FieldError{Field: "password", Message: "minimum 8 characters with uppercase, lowercase, and digit"})
+			fields = append(fields, response.FieldError{Field: "password", Message: "minimum 8 characters"})
 		}
 		if strings.TrimSpace(fullName) == "" {
 			fields = append(fields, response.FieldError{Field: "fullName", Message: "required"})
@@ -367,19 +367,5 @@ func roleFields(roles []string) []response.FieldError {
 }
 
 func validPassword(password string) bool {
-	if len(password) < 8 {
-		return false
-	}
-	var lower, upper, digit bool
-	for _, r := range password {
-		switch {
-		case r >= 'a' && r <= 'z':
-			lower = true
-		case r >= 'A' && r <= 'Z':
-			upper = true
-		case r >= '0' && r <= '9':
-			digit = true
-		}
-	}
-	return lower && upper && digit
+	return len(password) >= 8
 }
